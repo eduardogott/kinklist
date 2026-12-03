@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <title>Privacidade · KinkList</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <svg aria-hidden="true" viewBox="0 0 32 32" width="22" height="22"><circle cx="12" cy="16" r="8"/><circle cx="20" cy="16" r="8"/></svg>
+      KinkList
+    </a>
+  </header>
+
+  <main class="wrap policy">
+    <h1>Política de privacidade</h1>
+    <p class="muted">Última atualização: 15 de outubro de 2026</p>
+
+    <p class="lead">Resumo: não pedimos cadastro, não sabemos quem você é e guardamos o mínimo possível, criptografado e por no máximo 30 dias.</p>
+
+    <h2>Quem é responsável</h2>
+    <p>O controlador dos dados é <span class="todo">[nome ou razão social]</span>. Para falar sobre privacidade, escreva para <span class="todo">[e-mail de contato]</span>.</p>
+
+    <h2>O que guardamos no servidor</h2>
+    <p>Só quando você gera um código. Nesse momento guardamos:</p>
+    <ul>
+      <li>As notas que você deu e que atingem o mínimo de compartilhamento que você escolheu, junto com esse mínimo. Notas abaixo do mínimo e itens pulados não são enviados.</li>
+      <li>A data de criação, a data de expiração e quantas comparações ainda restam.</li>
+      <li>A versão da lista de itens que você respondeu.</li>
+    </ul>
+    <p>Não guardamos nome, e-mail, telefone, conta, endereço IP, localização nem identificador do aparelho. Não usamos cookies, anúncios, rastreadores nem ferramentas de análise de acesso.</p>
+
+    <h2>Como protegemos</h2>
+    <ul>
+      <li>O seu código não é guardado. Guardamos apenas uma assinatura dele, que não permite descobrir o código.</li>
+      <li>As notas ficam criptografadas (AES-256-GCM) com uma chave que depende do seu código e de um segredo do servidor que não fica no banco de dados. Sem o código, o registro não pode ser lido nem ligado a você.</li>
+      <li>A chave de exclusão também é guardada só como assinatura.</li>
+      <li>Toda a comunicação usa HTTPS.</li>
+    </ul>
+
+    <h2>O que a outra pessoa vê</h2>
+    <p>Quando dois códigos são comparados, o servidor abre as respostas por um instante, calcula o resultado e mostra apenas os itens que os dois avaliaram no nível escolhido ou acima, respeitando o mínimo de cada um. As notas exatas nunca são mostradas. Itens que só uma pessoa marcou não aparecem.</p>
+    <p>Cada comparação usa um uso de cada código. Lembre-se: quem tem o seu código pode comparar até os usos acabarem. Compartilhe só com quem você confia.</p>
+
+    <h2>Por quanto tempo</h2>
+    <ul>
+      <li>Até a data de expiração que você escolheu (no máximo 30 dias).</li>
+      <li>Ou até os usos acabarem: o código é apagado na hora.</li>
+      <li>Ou até você apagar, com o código e a chave de exclusão, em <a href="/#/apagar">Apagar um código</a>.</li>
+    </ul>
+    <p>Códigos expirados são removidos automaticamente a cada hora. O banco de dados mantém um histórico técnico de recuperação por até 30 dias; mesmo nele, as respostas continuam criptografadas e não podem ser lidas sem o código.</p>
+
+    <h2>O que fica no seu aparelho</h2>
+    <ul>
+      <li>Enquanto você responde, o progresso fica salvo no navegador (armazenamento local) para não se perder. Ao gerar o código, ele é apagado, a não ser que você marque a opção para manter. Você também pode apagar pela página inicial.</li>
+      <li>Durante a visita, o navegador lembra que você confirmou ter 18 anos, que leu o aviso de segurança e, se você abriu um link compartilhado, o código do parceiro(a). Isso some quando a aba é fechada.</li>
+    </ul>
+    <p>Se outras pessoas usam o seu aparelho, use uma janela anônima.</p>
+
+    <h2>Infraestrutura</h2>
+    <p>O site funciona na Cloudflare, que recebe as conexões e, para isso, processa seu endereço IP de forma transitória. Usamos o IP apenas para limitar tentativas repetidas (contra adivinhação de códigos), em contadores temporários que não ficam no nosso banco de dados nem junto das respostas. Mantemos os registros de acesso desativados. Os servidores da Cloudflare podem estar fora do Brasil.</p>
+
+    <h2>Base legal e seus direitos (LGPD)</h2>
+    <p>Preferências sexuais são dados pessoais sensíveis. Só os tratamos com o seu consentimento, dado ao gerar o código, e apenas para fazer a comparação que você pediu.</p>
+    <p>Como não sabemos quem você é, não conseguimos localizar suas respostas por nome ou e-mail. A forma de exercer seus direitos de eliminação e revogação do consentimento é a chave de exclusão, ou simplesmente deixar o código expirar. Para outras dúvidas, use o contato acima.</p>
+
+    <h2>Menores de idade</h2>
+    <p>Este site é proibido para menores de 18 anos.</p>
+
+    <h2>Mudanças</h2>
+    <p>Se esta política mudar, a data no topo será atualizada.</p>
+
+    <p><a class="btn" href="/">Voltar ao início</a></p>
+  </main>
+</body>
+</html>
