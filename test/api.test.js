@@ -88,6 +88,7 @@ describe("POST /api/compare", () => {
       threshold: 3,
       matches: [{ id: "massagem", directions: ["give"] }, { id: "banho_juntos" }],
       maybe: [{ id: "motel" }],
+      notApplicable: [],
       partnerRatedAllHigh: false,
     });
     expect(JSON.stringify(body)).not.toMatch(/Massagem|Banho/); // no labels from the server

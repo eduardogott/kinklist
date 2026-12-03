@@ -2,7 +2,7 @@ import { LANGUAGES, DEFAULT_LANGUAGE, findLanguage, translateList, translator } 
 import defaultMessages from "./i18n/pt-BR.js";
 import { LiveClient } from "./live-client.js";
 import { formatCode, formatKey, generateToken, normalizeCode, normalizeDeleteKey } from "./shared/codes.js";
-import { DEFAULT_LEVEL, DEFAULT_MIN_SHARE, LEVELS, SCALE_MAX, SHARE_LEVELS, SIDES, sanitizeRatings } from "./shared/match.js";
+import { DEFAULT_LEVEL, DEFAULT_MIN_SHARE, LEVELS, NOT_APPLICABLE, SCALE_MAX, SHARE_LEVELS, SIDES, sanitizeRatings } from "./shared/match.js";
 
 const SKIPPED = 0;
 const REJECTED = 1; // "Nunca faria", used by "none of this appeals to me"
@@ -39,7 +39,7 @@ const state = {
   listError: false,
   itemsById: new Map(),
   categories: [], // [{ key, name, items }]; key is the category in kinks.json
-  // id -> 0..6, or { give, receive } for role items. 0 = skipped; a missing value = blank.
+  // id -> -1..6, or { give, receive } for role items. 0 = skipped, -1 = doesn't apply; a missing value = blank.
   ratings: {},
   step: 0,
   reviewBlanks: false,
@@ -56,7 +56,7 @@ const state = {
 const t = (key, ...args) => state.t(key, ...args);
 const $ = (ref) => document.querySelector(`[data-ref="${ref}"]`);
 const views = [...document.querySelectorAll("[data-view]")];
-const isAnswer = (v) => Number.isInteger(v) && v >= 0 && v <= SCALE_MAX;
+const isAnswer = (v) => Number.isInteger(v) && v >= NOT_APPLICABLE && v <= SCALE_MAX;
 const sidesOf = (item) => (item.hasRoles ? SIDES : [""]);
 const currentPath = () => location.hash.replace(/^#\/?/, "");
 
@@ -216,7 +216,7 @@ function getRating(id, side) {
   return side ? value?.[side] : value;
 }
 
-// value: 1..6, SKIPPED, or undefined to clear.
+// value: 1..6, SKIPPED, NOT_APPLICABLE, or undefined to clear.
 function setRating(id, side, value) {
   if (!side) {
     if (value === undefined) delete state.ratings[id];
@@ -493,7 +493,10 @@ function scaleRow(item, side) {
     group,
     h("div", { class: "row-foot" },
       h("span", { class: "caption", "aria-hidden": "true" }),
-      h("button", { type: "button", class: "skip", "aria-label": t("test.skipLabel", name) }),
+      h("span", { class: "row-buttons" },
+        h("button", { type: "button", class: "na", "aria-label": t("test.notApplicableLabel", name) }),
+        h("button", { type: "button", class: "skip", "aria-label": t("test.skipLabel", name) }),
+      ),
     ),
   );
   paintRow(row, getRating(item.id, side));
@@ -501,23 +504,31 @@ function scaleRow(item, side) {
 }
 
 function paintRow(row, value) {
-  row.dataset.state = value === undefined ? "blank" : value === SKIPPED ? "skipped" : "rated";
+  row.dataset.state = value === undefined ? "blank" : value === SKIPPED ? "skipped" : value === NOT_APPLICABLE ? "na" : "rated";
   for (const opt of row.querySelectorAll(".opt")) {
     opt.setAttribute("aria-pressed", String(Number(opt.dataset.value) === value));
   }
   const skip = row.querySelector(".skip");
   skip.setAttribute("aria-pressed", String(value === SKIPPED));
   skip.textContent = value === SKIPPED ? t("test.skipped") : t("test.skip");
+  const na = row.querySelector(".na");
+  na.setAttribute("aria-pressed", String(value === NOT_APPLICABLE));
+  na.textContent = t("test.notApplicable");
   row.querySelector(".caption").textContent =
-    value === undefined ? t("test.noAnswer") : value === SKIPPED ? t("test.notShared") : t("scale")[value];
+    value === undefined ? t("test.noAnswer")
+      : value === SKIPPED ? t("test.notShared")
+        : value === NOT_APPLICABLE ? t("test.notApplicableCaption")
+          : t("scale")[value];
 }
 
 function onRate(event) {
-  const button = event.target.closest("button.opt, button.skip");
+  const button = event.target.closest("button.opt, button.skip, button.na");
   if (!button) return;
   const row = button.closest(".scale-row");
   const { id, side } = row.dataset;
-  const value = button.classList.contains("skip") ? SKIPPED : Number(button.dataset.value);
+  const value = button.classList.contains("skip") ? SKIPPED
+    : button.classList.contains("na") ? NOT_APPLICABLE
+      : Number(button.dataset.value);
   const next = getRating(id, side) === value ? undefined : value;
   setRating(id, side, next);
   paintRow(row, next);
@@ -608,10 +619,11 @@ function renderSharePreview(ref, minShare) {
     return;
   }
   const scale = t("scale");
+  const text = (v) => (v === NOT_APPLICABLE ? t("test.notApplicable") : String(v));
   const parts = (item) => {
     const value = shared[item.id];
-    if (!item.hasRoles) return [`${value} · ${scale[value]}`];
-    return SIDES.map((side, i) => (value[i] ? `${rolesOf(item)[side]}: ${value[i]}` : null)).filter(Boolean);
+    if (!item.hasRoles) return [value === NOT_APPLICABLE ? text(value) : `${value} · ${scale[value]}`];
+    return SIDES.map((side, i) => (value[i] ? `${rolesOf(item)[side]}: ${text(value[i])}` : null)).filter(Boolean);
   };
   $(ref).replaceChildren(...groups.map((group) => h("section", { class: "preview-group" },
     h("h3", {}, group.name),
@@ -715,24 +727,30 @@ function directionText(direction, roles) {
   return t("results.direction", you, partner);
 }
 
-// Groups result entries ({ id, directions? }) by category, in list order.
+// Groups result entries ({ id, directions?, by? }) by category, in list order.
+// An id can appear twice in "doesn't apply" (once per person).
 // Ids missing from this browser's list (an older or newer version) are skipped.
-function groupResults(entries) {
-  const byId = new Map(entries.map((entry) => [entry.id, entry]));
+function groupResults(entries = []) {
+  const byId = new Map();
+  for (const entry of entries) byId.set(entry.id, [...(byId.get(entry.id) || []), entry]);
   return state.categories
     .map((category) => ({
       name: category.name,
-      items: category.items.filter((item) => byId.has(item.id)).map((item) => ({ item, directions: byId.get(item.id).directions || [] })),
+      items: category.items.filter((item) => byId.has(item.id)).flatMap((item) =>
+        byId.get(item.id).map((entry) => ({ item, directions: entry.directions || [], by: entry.by }))),
     }))
     .filter((group) => group.items.length);
 }
 
+const naText = (by) => (by === "me" ? t("results.naMe") : t("results.naPartner"));
+
 function resultGroups(groups) {
   return groups.map((group) => h("section", { class: "result-group" },
     h("h2", {}, group.name),
-    h("ul", {}, ...group.items.map(({ item, directions }) => h("li", {},
+    h("ul", {}, ...group.items.map(({ item, directions, by }) => h("li", {},
       termLabel(item, "span", "result-label", "r"),
       ...directions.map((dir) => h("span", { class: "badge" }, directionText(dir, rolesOf(item)))),
+      by ? h("span", { class: "badge na-badge" }, naText(by)) : "",
     ))),
   ));
 }
@@ -752,6 +770,9 @@ function renderResults() {
   $("results-list").replaceChildren(...(total === 0 ? [h("p", { class: "empty" }, t("results.empty"))] : resultGroups(matches)));
   $("maybe-wrap").hidden = maybe.length === 0;
   $("maybe-list").replaceChildren(...resultGroups(maybe));
+  const notApplicable = groupResults(state.results.notApplicable);
+  $("na-wrap").hidden = notApplicable.length === 0;
+  $("na-list").replaceChildren(...resultGroups(notApplicable));
 
   $("copy-results").hidden = total === 0 && maybe.length === 0;
   $("compare-again").hidden = isLive;
@@ -768,9 +789,10 @@ function resultsText() {
   const addGroups = (groups) => {
     for (const group of groups) {
       lines.push("", group.name);
-      for (const { item, directions } of group.items) {
-        const dirs = directions.map((dir) => directionText(dir, rolesOf(item))).join("; ");
-        lines.push(`• ${item.label}${dirs ? ` (${dirs})` : ""}`);
+      for (const { item, directions, by } of group.items) {
+        const notes = directions.map((dir) => directionText(dir, rolesOf(item)));
+        if (by) notes.push(naText(by));
+        lines.push(`• ${item.label}${notes.length ? ` (${notes.join("; ")})` : ""}`);
       }
     }
   };
@@ -778,6 +800,11 @@ function resultsText() {
   if (maybe.length) {
     lines.push("", `— ${t("results.textMaybe")} —`);
     addGroups(maybe);
+  }
+  const notApplicable = groupResults(state.results.notApplicable);
+  if (notApplicable.length) {
+    lines.push("", `— ${t("results.naTitle")} —`);
+    addGroups(notApplicable);
   }
   return lines.join("\n");
 }

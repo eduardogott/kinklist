@@ -184,6 +184,7 @@ h1:focus,
 .btn:focus-visible,
 .opt:focus-visible,
 .skip:focus-visible,
+.na:focus-visible,
 .term:focus-visible,
 .ov-item:focus-visible,
 .link:focus-visible,
@@ -385,7 +386,8 @@ summary:focus-visible {
   -webkit-tap-highlight-color: transparent;
 }
 .opt[aria-pressed="true"] { border-color: transparent; }
-.scale-row[data-state="skipped"] .opt { opacity: 0.45; }
+.scale-row[data-state="skipped"] .opt,
+.scale-row[data-state="na"] .opt { opacity: 0.45; }
 
 .row-foot {
   display: flex;
@@ -397,7 +399,10 @@ summary:focus-visible {
 .caption { color: var(--muted); font-size: 0.85rem; }
 .scale-row[data-state="rated"] .caption { color: var(--text); }
 
-.skip {
+.row-buttons { display: flex; flex: none; gap: 6px; }
+
+.skip,
+.na {
   flex: none;
   min-height: 32px;
   padding: 0 12px;
@@ -409,7 +414,8 @@ summary:focus-visible {
   font-size: 0.85rem;
   cursor: pointer;
 }
-.skip[aria-pressed="true"] {
+.skip[aria-pressed="true"],
+.na[aria-pressed="true"] {
   border-style: solid;
   border-color: var(--muted);
   background: var(--surface-2);
@@ -639,6 +645,7 @@ input:disabled { opacity: 0.5; }
   border-radius: 12px;
 }
 .result-label { align-self: stretch; font-weight: 600; }
+.badge.na-badge { background: var(--surface-2); color: var(--muted); }
 .badge {
   padding: 3px 10px;
   border-radius: 8px;

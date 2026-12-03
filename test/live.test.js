@@ -100,6 +100,7 @@ describe("live sessions", () => {
       threshold: 3,
       matches: [{ id: "massagem", directions: ["give"] }, { id: "banho_juntos" }],
       maybe: [{ id: "motel" }],
+      notApplicable: [],
       partnerRatedAllHigh: false,
     });
 
@@ -113,11 +114,33 @@ describe("live sessions", () => {
       threshold: 5,
       matches: [{ id: "massagem", directions: ["receive"] }],
       maybe: [{ id: "banho_juntos" }, { id: "motel" }],
+      notApplicable: [],
     });
 
     // Answers can't change once both have finished.
     a.send({ type: "unfinish" });
     expect((await a.next("error")).error).toBe("locked");
+  });
+
+  test("\"doesn't apply\" is shown to both, from each side", async () => {
+    const { code } = await createSession();
+    const a = await connect(code);
+    const b = await connect(code);
+    a.send({ type: "finish", minShare: 6, ratings: { sexo_oral: { give: 6, receive: -1 } } });
+    await until(b, (s) => s.partner.done);
+    b.send({ type: "finish", minShare: 3, ratings: { sexo_oral: { give: 5, receive: 5 } } });
+    await until(a, (s) => s.partner?.done && s.me.done);
+
+    a.send({ type: "results", threshold: 4 });
+    expect(await a.next("results")).toMatchObject({
+      matches: [{ id: "sexo_oral", directions: ["give"] }],
+      notApplicable: [{ id: "sexo_oral", directions: ["receive"], by: "me" }],
+    });
+    b.send({ type: "results", threshold: 4 });
+    expect(await b.next("results")).toMatchObject({
+      matches: [{ id: "sexo_oral", directions: ["receive"] }],
+      notApplicable: [{ id: "sexo_oral", directions: ["give"], by: "partner" }],
+    });
   });
 
   test("a third person can't join, but a seat's owner can reconnect", async () => {

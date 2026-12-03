@@ -3,6 +3,7 @@
 // Stored ratings shape (one JSON object per person):
 //   single item: { "<id>": 4 }
 //   role item:   { "<id>": [give, receive] }  — 0 means "not shared"
+//   NOT_APPLICABLE (-1) means "doesn't apply to me" (e.g. anatomy).
 //
 // Results hold item ids only. The browser turns them into labels in the
 // visitor's language, so the server never needs any display text.
@@ -23,6 +24,11 @@ export const DEFAULT_MIN_SHARE = 3;
 export const DEFAULT_LEVEL = 4;
 export const SIDES = ["give", "receive"];
 
+// "Doesn't apply to me". Always shared, whatever the minimum, so the other
+// person can see it; everywhere a value is needed it counts like a 1 (never a
+// match or a maybe, never "high").
+export const NOT_APPLICABLE = -1;
+
 const isRating = (v) => Number.isInteger(v) && v >= 1 && v <= SCALE_MAX;
 
 export function intInRange(value, [min, max]) {
@@ -30,14 +36,14 @@ export function intInRange(value, [min, max]) {
 }
 
 // Keeps only items from the current list with valid ratings at or above
-// minShare, in the stored shape. Lower ratings are dropped here and never
-// stored. The browser runs it before sending, the server again on receipt.
+// minShare, plus "doesn't apply" answers, in the stored shape. Lower ratings
+// are dropped here and never stored. The browser runs it before sending, the server again on receipt.
 // Role values may be { give, receive } (as the browser keeps them) or
 // [give, receive] (the stored shape).
 export function sanitizeRatings(input, list, minShare) {
   const out = {};
   if (!input || typeof input !== "object" || Array.isArray(input)) return out;
-  const keep = (v) => (isRating(v) && v >= minShare ? v : 0);
+  const keep = (v) => (v === NOT_APPLICABLE ? v : isRating(v) && v >= minShare ? v : 0);
 
   for (const item of list.items) {
     if (!Object.hasOwn(input, item.id)) continue;
@@ -62,7 +68,10 @@ export function sanitizeRatings(input, list, minShare) {
 // A pair of ratings (mine, partner's) is:
 //   - a match when both are at or above the level and their owner's minimum;
 //   - a "maybe" when both were shared (at or above their owner's minimum),
-//     both are at least 2 and only one of them reaches the level.
+//     both are at least 2 and only one of them reaches the level;
+//   - "doesn't apply" when one person marked it so and the other's rating
+//     reaches the level (it would have matched). `by` says who marked it,
+//     from the "mine" side's point of view: "me" or "partner".
 // For role items each direction is checked on its own: "give" means the
 // person on the "mine" side does it and the partner receives; "receive" is
 // the reverse. Only ids in the current list and in both answer sets count.
@@ -72,6 +81,8 @@ export function computeMatches(list, mine, partner, threshold) {
   const at = (v, floor) => isRating(v) && v >= floor;
 
   const classify = (a, b) => {
+    if (a === NOT_APPLICABLE) return b !== NOT_APPLICABLE && at(b, floorPartner) ? "naMe" : null;
+    if (b === NOT_APPLICABLE) return at(a, floorMine) ? "naPartner" : null;
     if (!at(a, mine.minShare) || !at(b, partner.minShare)) return null;
     if (a < LOWEST_POSITIVE || b < LOWEST_POSITIVE) return null;
     const upA = at(a, floorMine);
@@ -82,6 +93,8 @@ export function computeMatches(list, mine, partner, threshold) {
 
   const matches = [];
   const maybe = [];
+  const notApplicable = [];
+  const by = { naMe: "me", naPartner: "partner" };
 
   for (const item of list.items) {
     if (!Object.hasOwn(mine.ratings, item.id) || !Object.hasOwn(partner.ratings, item.id)) continue;
@@ -93,20 +106,24 @@ export function computeMatches(list, mine, partner, threshold) {
       const kind = classify(a, b);
       if (kind === "match") matches.push({ id: item.id });
       else if (kind === "maybe") maybe.push({ id: item.id });
+      else if (kind) notApplicable.push({ id: item.id, by: by[kind] });
       continue;
     }
 
     if (!Array.isArray(a) || !Array.isArray(b)) continue;
-    const found = { match: [], maybe: [] };
+    const found = { match: [], maybe: [], naMe: [], naPartner: [] };
     const give = classify(a[0], b[1]);
     const receive = classify(a[1], b[0]);
     if (give) found[give].push("give");
     if (receive) found[receive].push("receive");
     if (found.match.length) matches.push({ id: item.id, directions: found.match });
     if (found.maybe.length) maybe.push({ id: item.id, directions: found.maybe });
+    for (const kind of ["naMe", "naPartner"]) {
+      if (found[kind].length) notApplicable.push({ id: item.id, directions: found[kind], by: by[kind] });
+    }
   }
 
-  return { matches, maybe };
+  return { matches, maybe, notApplicable };
 }
 
 // "Rated nearly everything high" check, shown to the other person as a

@@ -221,6 +221,11 @@ Portuguese stays the default; the choice is remembered on the device.
   after creation (alarm), and either person can end it at once, which deletes everything.
 - Ratings below the sharing minimum, and skipped items, are filtered out in the browser
   **and** again on the server, so they are never sent or stored.
+- **"Não se aplica" / "Doesn't apply"** (stored as `-1`, `NOT_APPLICABLE` in
+  `public/shared/match.js`) is for items that don't make sense for someone, e.g. because of their
+  body. It is always shared, whatever the minimum, so the other person can see it. When a value is
+  needed it counts like a 1: never a match or a maybe, never "high". Results list it in a "Doesn't
+  apply" section when the other person's rating reached the level, saying who marked it.
 - **The probing problem:** whoever compares with you can rate everything at 6 and see every item
   you shared, and by comparing at several levels, deduce your ratings. This is inherent to any
   matcher; the UI warns about it on the share-code screens and in the privacy section, the
