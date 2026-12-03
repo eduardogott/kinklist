@@ -19,15 +19,17 @@
 
   <main class="wrap policy">
     <h1>Política de privacidade</h1>
-    <p class="muted">Última atualização: 15 de outubro de 2026</p>
+    <p class="muted">Última atualização: 3 de dezembro de 2026 · <a href="/privacy">English</a></p>
 
-    <p class="lead">Resumo: não pedimos cadastro, não sabemos quem você é e guardamos o mínimo possível, criptografado e por no máximo 30 dias.</p>
+    <p class="lead">Resumo: não pedimos cadastro, não sabemos quem você é e guardamos o mínimo possível, criptografado, por no máximo 24 horas (sessões ao vivo) ou 30 dias (códigos).</p>
 
     <h2>Quem é responsável</h2>
     <p>O controlador dos dados é <span class="todo">[nome ou razão social]</span>. Para falar sobre privacidade, escreva para <span class="todo">[e-mail de contato]</span>.</p>
 
     <h2>O que guardamos no servidor</h2>
-    <p>Só quando você gera um código. Nesse momento guardamos:</p>
+    <p>Há duas formas de usar o site, e cada uma guarda o seguinte.</p>
+    <p><strong>Sessão ao vivo.</strong> Enquanto a sessão existe, guardamos quantos itens cada pessoa já respondeu (para mostrar o progresso à outra) e, quando cada uma termina, as notas que atingem o mínimo de compartilhamento escolhido, junto com esse mínimo. Também guardamos uma assinatura de um identificador aleatório criado pelo seu navegador, para reconhecer seu lugar na sessão se a conexão cair.</p>
+    <p><strong>Código para compartilhar.</strong> Quando você gera um código, guardamos:</p>
     <ul>
       <li>As notas que você deu e que atingem o mínimo de compartilhamento que você escolheu, junto com esse mínimo. Notas abaixo do mínimo e itens pulados não são enviados.</li>
       <li>A data de criação, a data de expiração e quantas comparações ainda restam.</li>
@@ -37,27 +39,32 @@
 
     <h2>Como protegemos</h2>
     <ul>
-      <li>O seu código não é guardado. Guardamos apenas uma assinatura dele, que não permite descobrir o código.</li>
+      <li>Os códigos (de sessão e para compartilhar) não são guardados. Guardamos apenas uma assinatura deles, que não permite descobrir o código.</li>
       <li>As notas ficam criptografadas (AES-256-GCM) com uma chave que depende do seu código e de um segredo do servidor que não fica no banco de dados. Sem o código, o registro não pode ser lido nem ligado a você.</li>
       <li>A chave de exclusão também é guardada só como assinatura.</li>
       <li>Toda a comunicação usa HTTPS.</li>
     </ul>
 
     <h2>O que a outra pessoa vê</h2>
-    <p>Quando dois códigos são comparados, o servidor abre as respostas por um instante, calcula o resultado e mostra apenas os itens que os dois avaliaram no nível escolhido ou acima, respeitando o mínimo de cada um. As notas exatas nunca são mostradas. Itens que só uma pessoa marcou não aparecem.</p>
-    <p>Cada comparação usa um uso de cada código. Lembre-se: quem tem o seu código pode comparar até os usos acabarem. Compartilhe só com quem você confia.</p>
+    <p>Na comparação, o servidor abre as respostas por um instante, calcula o resultado e mostra os itens que os dois avaliaram no nível escolhido ou acima (respeitando o mínimo de cada um) e, numa seção "Talvez", os itens em que um chegou ao nível e o outro marcou mais baixo, mas ainda dentro do que quis compartilhar. As notas exatas nunca são mostradas. Itens que só uma pessoa compartilhou não aparecem.</p>
+    <p>Numa sessão ao vivo, as duas pessoas veem o resultado e podem trocar o nível livremente. No modo com código, cada comparação usa um uso de cada código.</p>
+    <p><strong>Atenção:</strong> a outra pessoa pode marcar tudo no máximo. Nesse caso, o resultado mostra a ela todos os itens que você compartilhou, e comparando em níveis diferentes ela consegue deduzir suas notas. Faça isso só com quem você confia, escolha um mínimo de compartilhamento que te deixe à vontade e, no modo com código, deixe poucos usos.</p>
 
     <h2>Por quanto tempo</h2>
+    <p>Sessões ao vivo são apagadas por inteiro 24 horas depois de criadas, ou antes, quando qualquer uma das duas pessoas encerra a sessão.</p>
+    <p>Códigos ficam guardados:</p>
     <ul>
       <li>Até a data de expiração que você escolheu (no máximo 30 dias).</li>
       <li>Ou até os usos acabarem: o código é apagado na hora.</li>
       <li>Ou até você apagar, com o código e a chave de exclusão, em <a href="/#/apagar">Apagar um código</a>.</li>
     </ul>
-    <p>Códigos expirados são removidos automaticamente a cada hora. O banco de dados mantém um histórico técnico de recuperação por até 30 dias; mesmo nele, as respostas continuam criptografadas e não podem ser lidas sem o código.</p>
+    <p>Códigos expirados são removidos automaticamente a cada hora. O armazenamento (de códigos e de sessões) mantém um histórico técnico de recuperação por até 30 dias; mesmo nele, as respostas continuam criptografadas e não podem ser lidas sem o código.</p>
 
     <h2>O que fica no seu aparelho</h2>
     <ul>
       <li>Enquanto você responde, o progresso fica salvo no navegador (armazenamento local) para não se perder. Ao gerar o código, ele é apagado, a não ser que você marque a opção para manter. Você também pode apagar pela página inicial.</li>
+      <li>Se você está numa sessão ao vivo, o navegador guarda o código da sessão e o identificador aleatório do seu lugar nela, para reconectar. Isso é apagado quando a sessão termina.</li>
+      <li>O idioma escolhido.</li>
       <li>Durante a visita, o navegador lembra que você confirmou ter 18 anos, que leu o aviso de segurança e, se você abriu um link compartilhado, o código do parceiro(a). Isso some quando a aba é fechada.</li>
     </ul>
     <p>Se outras pessoas usam o seu aparelho, use uma janela anônima.</p>
@@ -66,8 +73,8 @@
     <p>O site funciona na Cloudflare, que recebe as conexões e, para isso, processa seu endereço IP de forma transitória. Usamos o IP apenas para limitar tentativas repetidas (contra adivinhação de códigos), em contadores temporários que não ficam no nosso banco de dados nem junto das respostas. Mantemos os registros de acesso desativados. Os servidores da Cloudflare podem estar fora do Brasil.</p>
 
     <h2>Base legal e seus direitos (LGPD)</h2>
-    <p>Preferências sexuais são dados pessoais sensíveis. Só os tratamos com o seu consentimento, dado ao gerar o código, e apenas para fazer a comparação que você pediu.</p>
-    <p>Como não sabemos quem você é, não conseguimos localizar suas respostas por nome ou e-mail. A forma de exercer seus direitos de eliminação e revogação do consentimento é a chave de exclusão, ou simplesmente deixar o código expirar. Para outras dúvidas, use o contato acima.</p>
+    <p>Preferências sexuais são dados pessoais sensíveis. Só os tratamos com o seu consentimento, dado ao enviar as respostas numa sessão ou ao gerar o código, e apenas para fazer a comparação que você pediu.</p>
+    <p>Como não sabemos quem você é, não conseguimos localizar suas respostas por nome ou e-mail. A forma de exercer seus direitos de eliminação e revogação do consentimento é encerrar a sessão ao vivo, usar a chave de exclusão do código, ou simplesmente deixar a sessão ou o código expirar. Para outras dúvidas, use o contato acima.</p>
 
     <h2>Menores de idade</h2>
     <p>Este site é proibido para menores de 18 anos.</p>

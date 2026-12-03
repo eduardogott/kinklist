@@ -12,7 +12,10 @@ export const MIN_SHARE_RANGE = [2, SCALE_MAX];
 export const THRESHOLD_RANGE = [2, SCALE_MAX];
 // Values offered for the sharing minimum and the comparison level.
 export const LEVELS = [2, 3, 4, 5, 6];
-export const DEFAULT_LEVEL = 3;
+// Defaults: share from 3 (curious) and show matches from 4 (I like it), so
+// "I like it" + "curious" lands in "maybe" instead of being lost or mixed in.
+export const DEFAULT_MIN_SHARE = 3;
+export const DEFAULT_LEVEL = 4;
 export const SIDES = ["give", "receive"];
 
 const isRating = (v) => Number.isInteger(v) && v >= 1 && v <= SCALE_MAX;
