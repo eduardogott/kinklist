@@ -1,0 +1,26 @@
+# Runs the tests and checks that the Worker bundles. Pushes to main are
+# tested by deploy.yml, which calls this workflow before deploying.
+name: CI
+
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Check that the Worker bundles
+        run: npm run check

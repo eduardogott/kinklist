@@ -1,15 +1,22 @@
 {
-  "name": "sintonia",
+  "name": "kinklist",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
-    "db:migrate:local": "wrangler d1 migrations apply sintonia --local",
-    "db:migrate:remote": "wrangler d1 migrations apply sintonia --remote",
-    "test": "node --test"
+    "deploy": "node scripts/deploy.mjs",
+    "db:migrate:local": "wrangler d1 migrations apply kinklist --local",
+    "db:migrate:remote": "wrangler d1 migrations apply kinklist --remote",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "wrangler deploy --dry-run --outdir .wrangler/dry-run"
   },
   "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.10.2",
+    "vitest": "^5.1.2",
     "wrangler": "^4.36.0"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

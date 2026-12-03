@@ -1,7 +1,8 @@
-# One Worker serves the static frontend (./public) and the API (/api/*).
-# A Worker is used instead of Pages Functions because Pages Functions cannot
-# run Cron Triggers, which purge expired codes.
-name = "sintonia"
+# One Worker serves the static frontend (./public), the API (/api/*) and the
+# live sessions (a Durable Object). A Worker is used instead of Pages
+# Functions because Pages Functions cannot run Cron Triggers, which purge
+# expired codes.
+name = "kinklist"
 main = "src/worker.js"
 compatibility_date = "2025-10-01"
 
@@ -11,17 +12,28 @@ binding = "ASSETS"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "sintonia"
-# Replace with the id printed by: npx wrangler d1 create sintonia
+database_name = "kinklist"
+# The deploy script (scripts/deploy.mjs, run by GitHub Actions) looks up or
+# creates the "kinklist" database and fills this in before deploying.
+# For a manual deploy, use the id printed by: npx wrangler d1 create kinklist
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
+
+# Live sessions: one Durable Object per session (src/live.js).
+[[durable_objects.bindings]]
+name = "LIVE"
+class_name = "LiveSession"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["LiveSession"]
 
 # Hourly purge of expired and used-up codes.
 [triggers]
 crons = ["7 * * * *"]
 
-# CODE_SECRET (32+ random characters) is a secret, not a var:
-#   npx wrangler secret put CODE_SECRET
+# CODE_SECRET (32+ random characters) is a secret, not a var. The deploy
+# script uploads it from the CODE_SECRET GitHub secret the first time only.
 # For local dev it goes in .dev.vars. Changing it makes every existing code unreadable.
 
 # Per-IP limits. Counters live only in Cloudflare's rate limiter; no IP is
@@ -35,12 +47,22 @@ namespace_id = "7301"
   limit = 10
   period = 60
 
+# SUBMIT_LIMITER covers new codes and new live sessions.
 [[ratelimits]]
 name = "SUBMIT_LIMITER"
 namespace_id = "7302"
 
   [ratelimits.simple]
   limit = 5
+  period = 60
+
+# LIVE_LIMITER covers live-session connections (and reconnections).
+[[ratelimits]]
+name = "LIVE_LIMITER"
+namespace_id = "7303"
+
+  [ratelimits.simple]
+  limit = 20
   period = 60
 
 # Keep request logging off: logs would record IPs next to API calls.

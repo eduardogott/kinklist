@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="js-pending">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,194 +9,293 @@
   <title>KinkList</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
-  <script src="/app.js" defer></script>
+  <script type="module" src="/app.js"></script>
 </head>
+<!--
+  Every visible text comes from public/i18n/<language>.js: data-i18n sets the
+  text, data-i18n-html sets markup (only from those files), and
+  data-i18n-attr="attribute:key; ..." sets attributes.
+-->
 <body>
   <header class="topbar">
     <a class="brand" href="#/">
       <svg aria-hidden="true" viewBox="0 0 32 32" width="22" height="22"><circle cx="12" cy="16" r="8"/><circle cx="20" cy="16" r="8"/></svg>
       KinkList
     </a>
+    <label class="lang">
+      <span class="visually-hidden" data-i18n="common.language"></span>
+      <select data-ref="language"></select>
+    </label>
   </header>
 
-  <main class="wrap">
-    <noscript><p class="notice">Este site precisa de JavaScript para funcionar.</p></noscript>
+  <noscript><p class="notice wrap">Este site precisa de JavaScript. · This site needs JavaScript.</p></noscript>
 
+  <main class="wrap">
     <!-- 18+ gate: visible by default so nothing else shows before confirmation -->
     <section data-view="gate" class="view">
-      <h1 tabindex="-1">Conteúdo para maiores de 18 anos</h1>
-      <p>Este site trata de preferências sexuais entre adultos. Para continuar, confirme que você tem 18 anos ou mais.</p>
+      <h1 tabindex="-1" data-i18n="gate.title"></h1>
+      <p data-i18n="gate.text"></p>
       <div class="actions" data-ref="gate-actions">
-        <button type="button" class="btn primary" data-action="confirm-age">Tenho 18 anos ou mais</button>
-        <button type="button" class="btn ghost" data-action="deny-age">Não tenho</button>
+        <button type="button" class="btn primary" data-action="confirm-age" data-i18n="gate.yes"></button>
+        <button type="button" class="btn ghost" data-action="deny-age" data-i18n="gate.no"></button>
       </div>
-      <p class="notice" data-ref="gate-denied" hidden>Este site não é para você. Pode fechar esta página.</p>
+      <p class="notice" data-ref="gate-denied" data-i18n="gate.denied" hidden></p>
     </section>
 
     <section data-view="home" class="view" hidden>
-      <h1 tabindex="-1">Descubram o que vocês dois curtem</h1>
-      <p class="lead">Cada pessoa avalia uma lista de práticas em segredo e recebe um código. Ao comparar os dois códigos, aparecem <strong>só os itens que os dois marcaram</strong>. O resto nunca é mostrado.</p>
+      <h1 tabindex="-1" data-i18n="home.title"></h1>
+      <p class="lead" data-i18n-html="home.lead"></p>
 
       <div class="cards">
-        <div class="card">
-          <h2>1. Fazer o teste</h2>
-          <p class="muted" data-ref="home-progress">Leva uns 10 minutos.</p>
-          <a class="btn primary" href="#/teste" data-ref="home-start">Começar</a>
+        <div class="card featured">
+          <h2 data-i18n="home.liveTitle"></h2>
+          <p class="muted" data-i18n="home.liveText"></p>
+          <a class="btn primary" href="#/ao-vivo" data-ref="home-live" data-i18n="home.liveStart"></a>
         </div>
         <div class="card">
-          <h2>2. Comparar códigos</h2>
-          <p class="muted">Use o seu código e o do(a) parceiro(a).</p>
-          <a class="btn" href="#/comparar">Comparar</a>
+          <h2 data-i18n="home.soloTitle"></h2>
+          <p class="muted" data-i18n="home.soloText"></p>
+          <p class="muted small" data-ref="home-progress"></p>
+          <a class="btn" href="#/teste" data-ref="home-start"></a>
+        </div>
+        <div class="card">
+          <h2 data-i18n="home.compareTitle"></h2>
+          <p class="muted" data-i18n="home.compareText"></p>
+          <a class="btn" href="#/comparar" data-i18n="home.compareStart"></a>
         </div>
       </div>
 
       <details class="faq">
-        <summary>Como fica minha privacidade?</summary>
-        <ul>
-          <li>Sem cadastro, nome, e-mail ou login.</li>
-          <li>Respostas abaixo do mínimo que você escolher, e itens pulados, nem saem do seu aparelho.</li>
-          <li>O que é enviado fica guardado criptografado, com uma chave que depende do seu código. O código em si não é guardado.</li>
-          <li>A comparação mostra só que um item combinou, nunca as notas.</li>
-          <li>Os códigos expiram em até 30 dias, e você pode apagar o seu antes com a chave de exclusão.</li>
-          <li>Sem anúncios, rastreadores ou análises de acesso.</li>
-        </ul>
-        <p><a href="/privacidade">Política de privacidade completa</a></p>
+        <summary data-i18n="home.privacyTitle"></summary>
+        <ul data-ref="privacy-points"></ul>
+        <p><a data-ref="privacy-link" data-i18n="home.privacyLink"></a></p>
       </details>
 
       <p class="clear-local" data-ref="home-clear" hidden>
-        <button type="button" class="link" data-action="clear-local">Apagar respostas salvas neste aparelho</button>
+        <button type="button" class="link" data-action="clear-local" data-i18n="home.clearLocal"></button>
       </p>
       <p class="error" data-ref="home-error" role="alert" hidden></p>
     </section>
 
+    <section data-view="live" class="view" hidden>
+      <h1 tabindex="-1" data-i18n="live.title"></h1>
+
+      <div data-ref="live-start">
+        <p class="notice" data-ref="live-notice" role="status" hidden></p>
+        <p data-i18n="live.intro"></p>
+        <ol class="steps" data-ref="live-steps"></ol>
+        <div class="actions">
+          <button type="button" class="btn primary" data-action="create-live" data-ref="create-live" data-i18n="live.create"></button>
+        </div>
+
+        <form data-ref="join-form" class="join" novalidate>
+          <label class="field">
+            <span data-i18n="live.joinLabel"></span>
+            <input name="code" class="code-input" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" required>
+          </label>
+          <button type="submit" class="btn" data-i18n="live.join"></button>
+        </form>
+        <p class="error" data-ref="live-start-error" role="alert" hidden></p>
+      </div>
+
+      <div data-ref="live-active" hidden>
+        <p class="muted" data-i18n="live.codeHint"></p>
+        <div class="code-box">
+          <output class="code" data-ref="live-code"></output>
+          <button type="button" class="btn" data-action="copy-live-code" data-i18n="common.copy"></button>
+        </div>
+        <div class="actions tight">
+          <button type="button" class="btn" data-action="share-live" data-ref="share-live" data-i18n="common.shareLink" hidden></button>
+          <button type="button" class="btn" data-action="copy-live-link" data-i18n="common.copyLink"></button>
+        </div>
+
+        <div class="live-status" aria-live="polite">
+          <div class="person">
+            <p class="person-name" data-i18n="live.you"></p>
+            <div class="progress small-bar" aria-hidden="true"><span data-ref="live-me-bar"></span></div>
+            <p class="muted small" data-ref="live-me-text"></p>
+          </div>
+          <div class="person">
+            <p class="person-name"><span data-i18n="live.partner"></span> <span class="dot-status" data-ref="live-partner-dot"></span></p>
+            <div class="progress small-bar" aria-hidden="true"><span data-ref="live-partner-bar"></span></div>
+            <p class="muted small" data-ref="live-partner-text"></p>
+          </div>
+        </div>
+        <p class="notice" data-ref="live-connection" role="status" hidden></p>
+        <p class="error" data-ref="live-error" role="alert" hidden></p>
+
+        <div class="actions">
+          <button type="button" class="btn primary" data-action="live-primary" data-ref="live-primary"></button>
+          <button type="button" class="btn" data-action="live-unfinish" data-ref="live-unfinish" data-i18n="live.unfinish" hidden></button>
+        </div>
+        <p class="muted small" data-i18n="live.sameAnswers"></p>
+        <p class="clear-local">
+          <button type="button" class="link danger-link" data-action="end-live" data-i18n="live.end"></button>
+        </p>
+      </div>
+    </section>
+
     <section data-view="test" class="view" hidden>
+      <a class="live-banner" href="#/ao-vivo" data-ref="live-banner" hidden></a>
       <div class="test-head">
         <p class="eyebrow" data-ref="test-step"></p>
         <h1 tabindex="-1" data-ref="test-category"></h1>
-        <div class="progress" role="progressbar" aria-label="Respostas" aria-valuemin="0" data-ref="progress">
+        <div class="progress" role="progressbar" aria-valuemin="0" data-ref="progress" data-i18n-attr="aria-label:test.progressLabel">
           <span data-ref="progress-bar"></span>
         </div>
         <p class="muted small" data-ref="progress-text"></p>
       </div>
 
       <details class="panel overview" data-ref="overview">
-        <summary>Progresso por parte <span class="muted" data-ref="overview-summary"></span></summary>
+        <summary><span data-i18n="test.overview"></span> <span class="muted" data-ref="overview-summary"></span></summary>
         <ol class="overview-list" data-ref="overview-list"></ol>
       </details>
 
       <details class="panel legend">
-        <summary>Escala e como responder</summary>
+        <summary data-i18n="test.legend"></summary>
         <ol class="legend-list" data-ref="legend-list"></ol>
-        <p class="small">Alguns itens têm dois lados, como <em>Dominar</em> e <em>Ser dominado(a)</em>. Avalie cada lado.</p>
-        <p class="small">Toque de novo numa nota para apagá-la. Use <strong>Pular</strong> para não responder: o item não será compartilhado.</p>
-        <p class="small">Itens com <span class="tip-icon" aria-hidden="true">?</span> têm uma explicação: passe o mouse ou toque no nome.</p>
+        <p class="small" data-i18n-html="test.legendRoles"></p>
+        <p class="small" data-i18n-html="test.legendSkip"></p>
+        <p class="small" data-i18n-html="test.legendTips"></p>
       </details>
+
+      <p class="category-actions">
+        <button type="button" class="link" data-action="reject-category" data-i18n="test.rejectCategory"></button>
+      </p>
 
       <ul class="items" data-ref="test-items"></ul>
 
       <p class="skip-rest" data-ref="skip-category-wrap">
-        <button type="button" class="link" data-action="skip-category">Pular tudo o que está em branco nesta parte</button>
+        <button type="button" class="link" data-action="skip-category" data-i18n="test.skipBlanks"></button>
       </p>
 
       <nav class="step-nav">
-        <button type="button" class="btn" data-action="prev-step" data-ref="prev-step">Voltar</button>
-        <button type="button" class="btn primary" data-action="next-step" data-ref="next-step">Próxima</button>
+        <button type="button" class="btn" data-action="prev-step" data-ref="prev-step"></button>
+        <button type="button" class="btn primary" data-action="next-step" data-ref="next-step"></button>
       </nav>
     </section>
 
     <section data-view="submit" class="view" hidden>
-      <h1 tabindex="-1">Gerar seu código</h1>
+      <h1 tabindex="-1" data-i18n="submit.title"></h1>
       <p data-ref="submit-summary"></p>
+
+      <div class="warning" role="note">
+        <p class="warning-title" data-i18n="privacy.warningTitle"></p>
+        <p data-i18n="privacy.warningText"></p>
+      </div>
 
       <form data-ref="submit-form" novalidate>
         <fieldset>
-          <legend>O que pode ser compartilhado</legend>
+          <legend data-i18n="share.legend"></legend>
           <div class="choices" data-ref="min-share"></div>
           <p class="hint" data-ref="min-share-count"></p>
         </fieldset>
 
         <fieldset>
-          <legend>Validade e usos</legend>
+          <legend data-i18n="submit.validity"></legend>
           <label class="field">
-            <span>Expira em (dias)</span>
+            <span data-i18n="submit.expiry"></span>
             <input type="number" name="expiryDays" min="1" max="30" step="1" value="7" inputmode="numeric" required>
-            <span class="hint">De 1 a 30 dias. Depois disso o código e suas respostas são apagados.</span>
+            <span class="hint" data-i18n="submit.expiryHint"></span>
           </label>
           <label class="field">
-            <span>Número de comparações</span>
-            <input type="number" name="maxUses" min="1" max="1000" step="1" value="3" inputmode="numeric" required>
-            <span class="hint">Cada comparação usa 1 uso. Quando acabar, o código é apagado.</span>
+            <span data-i18n="submit.uses"></span>
+            <input type="number" name="maxUses" min="1" max="1000" step="1" value="1" inputmode="numeric" required>
+            <span class="hint" data-i18n="submit.usesHint"></span>
           </label>
           <label class="check">
             <input type="checkbox" name="unlimited">
-            <span>Sem limite de usos (ainda expira na data escolhida)</span>
+            <span data-i18n="submit.unlimited"></span>
           </label>
         </fieldset>
 
         <label class="check">
           <input type="checkbox" name="keepLocal">
-          <span>Manter minhas respostas salvas neste aparelho para editar depois</span>
+          <span data-i18n="submit.keepLocal"></span>
         </label>
 
         <p class="error" data-ref="submit-error" role="alert" hidden></p>
         <div class="actions">
-          <a class="btn" href="#/teste">Revisar respostas</a>
-          <button type="submit" class="btn primary">Gerar código</button>
+          <a class="btn" href="#/teste" data-i18n="common.review"></a>
+          <button type="submit" class="btn primary" data-i18n="submit.button"></button>
+        </div>
+      </form>
+    </section>
+
+    <section data-view="finish" class="view" hidden>
+      <h1 tabindex="-1" data-i18n="finish.title"></h1>
+      <p data-ref="finish-summary"></p>
+
+      <form data-ref="finish-form" novalidate>
+        <fieldset>
+          <legend data-i18n="share.legend"></legend>
+          <div class="choices" data-ref="finish-min-share"></div>
+          <p class="hint" data-ref="finish-share-count"></p>
+        </fieldset>
+        <p class="hint" data-i18n="finish.hint"></p>
+        <p class="error" data-ref="finish-error" role="alert" hidden></p>
+        <div class="actions">
+          <a class="btn" href="#/teste" data-i18n="common.review"></a>
+          <button type="submit" class="btn primary" data-i18n="finish.button"></button>
         </div>
       </form>
     </section>
 
     <section data-view="code" class="view" hidden>
-      <h1 tabindex="-1">Seu código</h1>
+      <h1 tabindex="-1" data-i18n="code.title"></h1>
       <div class="code-box">
         <output class="code" data-ref="code-value"></output>
-        <button type="button" class="btn" data-action="copy-code">Copiar</button>
+        <button type="button" class="btn" data-action="copy-code" data-i18n="common.copy"></button>
       </div>
       <p data-ref="code-meta"></p>
 
-      <h2 class="section-title">Enviar para o(a) parceiro(a)</h2>
-      <p class="muted">O link já abre a comparação com o seu código preenchido. Ele não passa pelo nosso servidor.</p>
+      <h2 class="section-title" data-i18n="code.sendTitle"></h2>
+      <p class="muted" data-i18n="code.sendText"></p>
+      <div class="warning" role="note">
+        <p class="warning-title" data-i18n="privacy.warningTitle"></p>
+        <p data-i18n="privacy.warningText"></p>
+      </div>
       <div class="actions tight">
-        <button type="button" class="btn primary" data-action="share-link" data-ref="share-link" hidden>Compartilhar link</button>
-        <button type="button" class="btn" data-action="copy-link">Copiar link</button>
+        <button type="button" class="btn primary" data-action="share-link" data-ref="share-link" data-i18n="common.shareLink" hidden></button>
+        <button type="button" class="btn" data-action="copy-link" data-i18n="common.copyLink"></button>
       </div>
 
       <div class="key-panel">
-        <h2 class="section-title">Chave de exclusão</h2>
-        <p>Com o código e esta chave você pode apagar suas respostas antes do prazo, em <a href="#/apagar">Apagar um código</a>. <strong>Ela aparece só agora.</strong> Guarde e não envie para ninguém.</p>
+        <h2 class="section-title" data-i18n="code.keyTitle"></h2>
+        <p data-i18n-html="code.keyText"></p>
         <div class="code-box">
           <output class="code key" data-ref="delete-key-value"></output>
-          <button type="button" class="btn" data-action="copy-key">Copiar</button>
+          <button type="button" class="btn" data-action="copy-key" data-i18n="common.copy"></button>
         </div>
       </div>
 
       <div class="actions">
-        <button type="button" class="btn primary" data-action="compare-now">Comparar agora</button>
-        <a class="btn ghost" href="#/">Início</a>
+        <button type="button" class="btn primary" data-action="compare-now" data-i18n="code.compareNow"></button>
+        <a class="btn ghost" href="#/" data-i18n="common.home"></a>
       </div>
     </section>
 
     <section data-view="compare" class="view" hidden>
-      <h1 tabindex="-1">Comparar códigos</h1>
-      <p class="notice" data-ref="link-hint" hidden>O código do parceiro(a) veio do link. Ainda não tem o seu? <a href="#/teste">Faça o teste</a> primeiro: o código dele(a) fica guardado nesta aba.</p>
+      <h1 tabindex="-1" data-i18n="compare.title"></h1>
+      <p class="notice" data-ref="link-hint" data-i18n-html="compare.linkHint" hidden></p>
       <form data-ref="compare-form" novalidate>
         <label class="field">
-          <span>Seu código</span>
+          <span data-i18n="compare.mine"></span>
           <input name="myCode" class="code-input" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" required>
         </label>
         <label class="field">
-          <span>Código do parceiro(a)</span>
+          <span data-i18n="compare.partner"></span>
           <input name="partnerCode" class="code-input" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" required>
         </label>
         <label class="field">
-          <span>Mostrar itens que os dois avaliaram pelo menos</span>
+          <span data-i18n="compare.level"></span>
           <select name="threshold" data-ref="threshold"></select>
-          <span class="hint">O mínimo de compartilhamento de cada pessoa sempre vale, mesmo se o nível escolhido for menor.</span>
+          <span class="hint" data-i18n="compare.levelHint"></span>
         </label>
-        <p class="hint">Cada comparação usa 1 uso de cada código.</p>
+        <p class="hint" data-i18n="compare.usesHint"></p>
         <p class="error" data-ref="compare-error" role="alert" hidden></p>
         <div class="actions">
-          <button type="submit" class="btn primary">Comparar</button>
+          <button type="submit" class="btn primary" data-i18n="compare.button"></button>
         </div>
       </form>
     </section>
@@ -204,67 +303,73 @@
     <section data-view="results" class="view" hidden>
       <h1 tabindex="-1" data-ref="results-title"></h1>
       <p class="muted" data-ref="results-meta"></p>
+      <label class="field inline" data-ref="results-level-wrap" hidden>
+        <span data-i18n="results.level"></span>
+        <select data-ref="results-level"></select>
+      </label>
       <div data-ref="results-list"></div>
-      <p class="muted small">Os resultados não ficam salvos. Ao sair desta página, eles somem.</p>
+
+      <section class="maybe" data-ref="maybe-wrap" hidden>
+        <h2 data-i18n="results.maybeTitle"></h2>
+        <p class="muted" data-i18n="results.maybeText"></p>
+        <div data-ref="maybe-list"></div>
+      </section>
+
+      <p class="muted small" data-i18n="results.notSaved"></p>
       <div class="actions">
-        <button type="button" class="btn" data-action="copy-results" data-ref="copy-results">Copiar lista</button>
-        <button type="button" class="btn" data-action="compare-again">Comparar com outro nível</button>
-        <a class="btn ghost" href="#/">Início</a>
+        <button type="button" class="btn" data-action="copy-results" data-ref="copy-results" data-i18n="results.copy"></button>
+        <button type="button" class="btn" data-action="compare-again" data-ref="compare-again" data-i18n="results.again"></button>
+        <a class="btn" href="#/ao-vivo" data-ref="back-to-live" data-i18n="results.backToLive" hidden></a>
+        <a class="btn" href="#/enviar" data-ref="make-code" data-i18n="results.makeCode" hidden></a>
+        <a class="btn ghost" href="#/" data-i18n="common.home"></a>
       </div>
     </section>
 
     <section data-view="delete" class="view" hidden>
-      <h1 tabindex="-1">Apagar um código</h1>
-      <p>Use o código e a chave de exclusão que apareceram quando o código foi criado. As respostas são apagadas na hora e o código para de funcionar.</p>
+      <h1 tabindex="-1" data-i18n="delete.title"></h1>
+      <p data-i18n="delete.text"></p>
       <form data-ref="delete-form" novalidate>
         <label class="field">
-          <span>Código</span>
+          <span data-i18n="delete.code"></span>
           <input name="code" class="code-input" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" required>
         </label>
         <label class="field">
-          <span>Chave de exclusão</span>
+          <span data-i18n="delete.key"></span>
           <input name="deleteKey" class="code-input" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14" placeholder="XXXXX-XXXXX" required>
         </label>
         <p class="error" data-ref="delete-error" role="alert" hidden></p>
-        <p class="success" data-ref="delete-done" role="status" hidden>Pronto. O código e as respostas dele foram apagados.</p>
+        <p class="success" data-ref="delete-done" role="status" data-i18n="delete.done" hidden></p>
         <div class="actions">
-          <button type="submit" class="btn danger">Apagar definitivamente</button>
-          <a class="btn ghost" href="#/">Início</a>
+          <button type="submit" class="btn danger" data-i18n="delete.button"></button>
+          <a class="btn ghost" href="#/" data-i18n="common.home"></a>
         </div>
       </form>
     </section>
   </main>
 
   <footer class="footer">
-    <a href="#/apagar">Apagar um código</a>
-    <a href="/privacidade">Privacidade</a>
+    <a href="#/apagar" data-i18n="footer.delete"></a>
+    <a data-ref="footer-privacy" data-i18n="footer.privacy"></a>
   </footer>
 
   <dialog class="modal" data-ref="safety-dialog" aria-labelledby="safety-title">
     <form method="dialog">
-      <h2 id="safety-title" tabindex="-1" autofocus>Antes de começar</h2>
-      <ul class="safety-list">
-        <li><strong>Consentimento sempre.</strong> Um item em comum é um ponto de partida para conversar, não um "sim" automático. Qualquer pessoa pode dizer não ou mudar de ideia a qualquer momento, inclusive no meio.</li>
-        <li><strong>Palavra de segurança.</strong> Combinem uma palavra para parar na hora e um gesto para quando não der para falar. Quando ela aparecer, tudo para, sem discussão.</li>
-        <li><strong>Limites antes da cena.</strong> Conversem antes sobre o que pode e o que não pode, e comecem devagar com qualquer coisa nova.</li>
-        <li><strong>Segurança física.</strong> Informem-se antes de práticas de risco, como amarras, impacto ou qualquer pressão no pescoço. Evitem álcool e drogas ao experimentar algo novo.</li>
-        <li><strong>Sem pressão.</strong> Responda com sinceridade e só se quiser. Ninguém pode exigir seu código ou suas respostas.</li>
-        <li><strong>Cuidado depois.</strong> Reservem um tempo para carinho e para conversar sobre como foi.</li>
-      </ul>
+      <h2 id="safety-title" tabindex="-1" autofocus data-i18n="safety.title"></h2>
+      <ul class="safety-list" data-ref="safety-list"></ul>
       <div class="actions">
-        <button type="submit" value="ok" class="btn primary">Entendi, vamos lá</button>
-        <button type="submit" value="cancel" class="btn ghost">Voltar</button>
+        <button type="submit" value="ok" class="btn primary" data-i18n="safety.ok"></button>
+        <button type="submit" value="cancel" class="btn ghost" data-i18n="common.back"></button>
       </div>
     </form>
   </dialog>
 
   <dialog class="modal" data-ref="blank-dialog" aria-labelledby="blank-title">
     <h2 id="blank-title" data-ref="blank-title" tabindex="-1" autofocus></h2>
-    <p>Respostas em branco não serão compartilhadas. Foi de propósito, ou ficou algo para trás?</p>
+    <p data-i18n="blank.text"></p>
     <ul class="blank-list" data-ref="blank-list"></ul>
     <div class="actions">
-      <button type="button" class="btn primary" data-action="review-blanks">Revisar o que ficou em branco</button>
-      <button type="button" class="btn" data-action="skip-blanks">Foi de propósito: pular e continuar</button>
+      <button type="button" class="btn primary" data-action="review-blanks" data-i18n="blank.review"></button>
+      <button type="button" class="btn" data-action="skip-blanks" data-i18n="blank.skip"></button>
     </div>
   </dialog>
 </body>

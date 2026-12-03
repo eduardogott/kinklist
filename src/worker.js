@@ -1,6 +1,11 @@
 import list from "../public/data/kinks.json";
-import { DELETE_KEY_LENGTH, generateCode, normalizeCode, normalizeDeleteKey } from "./codes.js";
-import { codeId, decryptPayload, deletionHash, encryptPayload } from "./crypto.js";
+import {
+  DELETE_KEY_LENGTH,
+  TOKEN_PATTERN,
+  generateCode,
+  normalizeCode,
+  normalizeDeleteKey,
+} from "../public/shared/codes.js";
 import {
   MIN_SHARE_RANGE,
   THRESHOLD_RANGE,
@@ -8,7 +13,10 @@ import {
   intInRange,
   sanitizeRatings,
   validateList,
-} from "./match.js";
+} from "../public/shared/match.js";
+import { codeId, deletionHash, liveName, openAnswers, sealAnswers, seatHash } from "./crypto.js";
+
+export { LiveSession } from "./live.js";
 
 // A malformed list makes the Worker fail at startup, so a bad edit fails the deploy.
 validateList(list);
@@ -18,9 +26,25 @@ const MAX_DAYS = 30;
 const MAX_USES = 1000;
 const MAX_BODY_CHARS = 32 * 1024;
 
-// Same message for unknown, malformed, expired and used-up codes.
-const INVALID_CODE = "Código inválido, expirado ou sem usos restantes.";
-const INVALID_DELETE = "Código ou chave de exclusão inválidos, ou o código já expirou.";
+// Errors are sent as short codes; the browser shows them in the visitor's
+// language (see public/i18n/). The same code is used for unknown, malformed,
+// expired and used-up codes, so a guess learns nothing.
+export const ERRORS = {
+  notFound: "not_found",
+  method: "method_not_allowed",
+  origin: "bad_origin",
+  format: "bad_format",
+  tooLarge: "too_large",
+  rateLimited: "rate_limited",
+  settings: "invalid_settings",
+  nothingShared: "nothing_shared",
+  level: "invalid_level",
+  code: "invalid_code",
+  sameCode: "same_code",
+  deleteKey: "invalid_delete",
+  upgrade: "upgrade_required",
+  server: "server_error",
+};
 
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
@@ -46,9 +70,10 @@ const INSERT_SQL = `
   VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`;
 
 class HttpError extends Error {
-  constructor(status, message) {
-    super(message);
+  constructor(status, code) {
+    super(code);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -61,11 +86,13 @@ export default {
       if (pathname === "/api/codes") return await createCode(request, env);
       if (pathname === "/api/compare") return await compare(request, env, ctx);
       if (pathname === "/api/delete") return await deleteCode(request, env);
-      throw new HttpError(404, "Não encontrado.");
+      if (pathname === "/api/live") return await createLive(request, env);
+      if (pathname === "/api/live/connect") return await connectLive(request, env);
+      throw new HttpError(404, ERRORS.notFound);
     } catch (err) {
-      if (err instanceof HttpError) return json({ error: err.message }, err.status);
+      if (err instanceof HttpError) return json({ error: err.code }, err.status);
       console.error(err);
-      return json({ error: "Algo deu errado. Tente de novo." }, 500);
+      return json({ error: ERRORS.server }, 500);
     }
   },
 
@@ -76,6 +103,8 @@ export default {
   },
 };
 
+// ---------- share codes ----------
+
 async function createCode(request, env) {
   await checkRateLimit(env.SUBMIT_LIMITER, request);
   const body = await readJson(request);
@@ -85,13 +114,11 @@ async function createCode(request, env) {
   const unlimited = body.maxUses === null;
   const maxUses = unlimited ? null : intInRange(body.maxUses, [1, MAX_USES]);
   if (minShare === null || days === null || (!unlimited && maxUses === null)) {
-    throw new HttpError(400, "Configurações inválidas.");
+    throw new HttpError(400, ERRORS.settings);
   }
 
   const ratings = sanitizeRatings(body.ratings, list, minShare);
-  if (Object.keys(ratings).length === 0) {
-    throw new HttpError(400, "Nenhuma resposta atinge o mínimo escolhido. Responda mais itens ou escolha um mínimo menor.");
-  }
+  if (Object.keys(ratings).length === 0) throw new HttpError(400, ERRORS.nothingShared);
 
   const secret = env.CODE_SECRET;
   const now = nowSeconds();
@@ -101,7 +128,7 @@ async function createCode(request, env) {
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = generateCode();
     const id = await codeId(secret, code);
-    const data = await encryptPayload(secret, code, id, { r: ratings, m: minShare });
+    const data = await sealAnswers(secret, code, id, { ratings, minShare });
     const deleteHash = await deletionHash(secret, code, deleteKey);
     try {
       await env.DB.prepare(INSERT_SQL)
@@ -120,14 +147,12 @@ async function compare(request, env, ctx) {
   const body = await readJson(request);
 
   const threshold = intInRange(body.threshold, THRESHOLD_RANGE);
-  if (threshold === null) throw new HttpError(400, "Nível inválido.");
+  if (threshold === null) throw new HttpError(400, ERRORS.level);
 
   const mine = normalizeCode(body.myCode);
   const partner = normalizeCode(body.partnerCode);
-  if (!mine || !partner) throw new HttpError(404, INVALID_CODE);
-  if (mine === partner) {
-    throw new HttpError(400, "Os dois códigos são iguais. Use o seu código e o do(a) parceiro(a).");
-  }
+  if (!mine || !partner) throw new HttpError(404, ERRORS.code);
+  if (mine === partner) throw new HttpError(400, ERRORS.sameCode);
 
   const secret = env.CODE_SECRET;
   const [idMine, idPartner] = await Promise.all([codeId(secret, mine), codeId(secret, partner)]);
@@ -142,7 +167,7 @@ async function compare(request, env, ctx) {
         .bind(rows[0].id)
         .run();
     }
-    throw new HttpError(404, INVALID_CODE);
+    throw new HttpError(404, ERRORS.code);
   }
 
   const byId = Object.fromEntries(rows.map((row) => [row.id, row.data]));
@@ -150,12 +175,12 @@ async function compare(request, env, ctx) {
   let answersPartner;
   try {
     [answersMine, answersPartner] = await Promise.all([
-      readAnswers(secret, mine, idMine, byId[idMine]),
-      readAnswers(secret, partner, idPartner, byId[idPartner]),
+      openAnswers(secret, mine, idMine, byId[idMine]),
+      openAnswers(secret, partner, idPartner, byId[idPartner]),
     ]);
   } catch (err) {
     console.error(err);
-    throw new HttpError(404, INVALID_CODE);
+    throw new HttpError(404, ERRORS.code);
   }
   const result = computeMatches(list, answersMine, answersPartner, threshold);
 
@@ -177,57 +202,91 @@ async function deleteCode(request, env) {
 
   const code = normalizeCode(body.code);
   const deleteKey = normalizeDeleteKey(body.deleteKey);
-  if (!code || !deleteKey) throw new HttpError(404, INVALID_DELETE);
+  if (!code || !deleteKey) throw new HttpError(404, ERRORS.deleteKey);
 
   const secret = env.CODE_SECRET;
   const [id, deleteHash] = await Promise.all([codeId(secret, code), deletionHash(secret, code, deleteKey)]);
   const { meta } = await env.DB.prepare("DELETE FROM codes WHERE id = ?1 AND delete_hash = ?2")
     .bind(id, deleteHash)
     .run();
-  if (!meta?.changes) throw new HttpError(404, INVALID_DELETE);
+  if (!meta?.changes) throw new HttpError(404, ERRORS.deleteKey);
   return json({ deleted: true });
 }
 
-async function readAnswers(secret, code, id, blob) {
-  const payload = await decryptPayload(secret, code, id, blob);
-  const minShare = intInRange(payload?.m, MIN_SHARE_RANGE);
-  const ratings = payload?.r;
-  if (minShare === null || !ratings || typeof ratings !== "object" || Array.isArray(ratings)) {
-    throw new Error("stored payload has an unexpected shape");
+// ---------- live sessions (see src/live.js) ----------
+
+async function createLive(request, env) {
+  await checkRateLimit(env.SUBMIT_LIMITER, request);
+  await readJson(request);
+
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = generateCode();
+    const { created, expiresAt } = await liveStub(env, await liveName(env.CODE_SECRET, code)).init();
+    if (created) return json({ code, expiresAt }, 201);
   }
-  return { ratings, minShare };
+  throw new Error("could not allocate a unique session code");
 }
+
+// WebSocket upgrade. Browsers can't send a body or custom headers here, so the
+// code and the seat token travel in the query string (over HTTPS, logs off).
+async function connectLive(request, env) {
+  if (request.method !== "GET") throw new HttpError(405, ERRORS.method);
+  if ((request.headers.get("upgrade") || "").toLowerCase() !== "websocket") throw new HttpError(426, ERRORS.upgrade);
+  checkOrigin(request);
+  await checkRateLimit(env.LIVE_LIMITER, request);
+
+  const params = new URL(request.url).searchParams;
+  const code = normalizeCode(params.get("code"));
+  const token = params.get("token") || "";
+  if (!code || !TOKEN_PATTERN.test(token)) throw new HttpError(400, ERRORS.format);
+
+  const secret = env.CODE_SECRET;
+  const [name, seat] = await Promise.all([liveName(secret, code), seatHash(secret, code, token)]);
+  return liveStub(env, name).fetch("https://live.internal/connect", {
+    headers: { upgrade: "websocket", "x-live-code": code, "x-live-seat": seat },
+  });
+}
+
+function liveStub(env, name) {
+  return env.LIVE.get(env.LIVE.idFromName(name));
+}
+
+// ---------- helpers ----------
 
 async function checkRateLimit(limiter, request) {
   if (!limiter) return;
   const key = request.headers.get("cf-connecting-ip") || "unknown";
   const { success } = await limiter.limit({ key });
-  if (!success) throw new HttpError(429, "Muitas tentativas. Espere um minuto e tente de novo.");
+  if (!success) throw new HttpError(429, ERRORS.rateLimited);
+}
+
+// Browsers always send Origin on POST and on WebSocket upgrades; reject other
+// sites calling the API (including cross-site WebSocket hijacking).
+function checkOrigin(request) {
+  const origin = request.headers.get("origin");
+  if (origin && origin !== new URL(request.url).origin) throw new HttpError(403, ERRORS.origin);
 }
 
 async function readJson(request) {
-  if (request.method !== "POST") throw new HttpError(405, "Método não permitido.");
-
-  // Browsers always send Origin on POST; reject other sites calling the API.
-  const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) throw new HttpError(403, "Origem não permitida.");
+  if (request.method !== "POST") throw new HttpError(405, ERRORS.method);
+  checkOrigin(request);
 
   if (!(request.headers.get("content-type") || "").includes("application/json")) {
-    throw new HttpError(415, "Formato inválido.");
+    throw new HttpError(415, ERRORS.format);
   }
   if (Number(request.headers.get("content-length")) > MAX_BODY_CHARS * 4) {
-    throw new HttpError(413, "Envio grande demais.");
+    throw new HttpError(413, ERRORS.tooLarge);
   }
 
   const text = await request.text();
-  if (text.length > MAX_BODY_CHARS) throw new HttpError(413, "Envio grande demais.");
+  if (text.length > MAX_BODY_CHARS) throw new HttpError(413, ERRORS.tooLarge);
   try {
     const body = JSON.parse(text);
     if (body && typeof body === "object" && !Array.isArray(body)) return body;
   } catch {
     // fall through
   }
-  throw new HttpError(400, "Formato inválido.");
+  throw new HttpError(400, ERRORS.format);
 }
 
 function nowSeconds() {
