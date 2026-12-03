@@ -189,6 +189,11 @@
           <legend data-i18n="share.legend"></legend>
           <div class="choices" data-ref="min-share"></div>
           <p class="hint" data-ref="min-share-count"></p>
+          <details class="panel preview" data-ref="submit-preview-wrap">
+            <summary data-ref="submit-preview-title"></summary>
+            <p class="hint" data-i18n="share.previewHint"></p>
+            <div data-ref="submit-preview"></div>
+          </details>
         </fieldset>
 
         <fieldset>
@@ -231,6 +236,11 @@
           <legend data-i18n="share.legend"></legend>
           <div class="choices" data-ref="finish-min-share"></div>
           <p class="hint" data-ref="finish-share-count"></p>
+          <details class="panel preview" data-ref="finish-preview-wrap">
+            <summary data-ref="finish-preview-title"></summary>
+            <p class="hint" data-i18n="share.previewHint"></p>
+            <div data-ref="finish-preview"></div>
+          </details>
         </fieldset>
         <p class="hint" data-i18n="finish.hint"></p>
         <p class="error" data-ref="finish-error" role="alert" hidden></p>
@@ -303,6 +313,10 @@
     <section data-view="results" class="view" hidden>
       <h1 tabindex="-1" data-ref="results-title"></h1>
       <p class="muted" data-ref="results-meta"></p>
+      <div class="warning" role="note" data-ref="all-high-warning" hidden>
+        <p class="warning-title" data-i18n="results.allHighTitle"></p>
+        <p data-i18n="results.allHighText"></p>
+      </div>
       <label class="field inline" data-ref="results-level-wrap" hidden>
         <span data-i18n="results.level"></span>
         <select data-ref="results-level"></select>

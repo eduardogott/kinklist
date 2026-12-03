@@ -653,6 +653,21 @@ input:disabled { opacity: 0.5; }
   border-radius: var(--radius);
 }
 
+/* share preview */
+
+.preview { margin-top: 12px; }
+.preview .hint { margin-top: 10px; }
+.preview-group h3 {
+  margin: 14px 0 6px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.preview-group ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.preview-group li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; }
+.preview-label { font-weight: 600; }
+
 /* "maybe" results */
 
 .maybe { margin-top: 32px; padding-top: 4px; border-top: 1px dashed var(--border); }
@@ -665,7 +680,7 @@ input:disabled { opacity: 0.5; }
   gap: 10px;
   margin: 12px 0 0;
 }
-.field.inline select { width: auto; flex: 1; }
+.field.inline select { width: auto; min-width: 0; flex: 1; }
 
 /* privacy warning */
 

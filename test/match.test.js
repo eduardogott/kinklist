@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import realList from "../public/data/kinks.json";
-import { computeMatches, sanitizeRatings, validateList } from "../public/shared/match.js";
+import { computeMatches, ratedNearlyEverythingHigh, sanitizeRatings, validateList } from "../public/shared/match.js";
 
 const list = {
   version: 1,
@@ -96,6 +96,24 @@ describe("computeMatches", () => {
   test("results are in list order and carry no ratings or labels", () => {
     const result = computeMatches(list, person(2, { c: 6, a: 6 }), person(2, { a: 6, c: 6 }), 2);
     expect(result.matches).toEqual([{ id: "a" }, { id: "c" }]);
+  });
+});
+
+describe("ratedNearlyEverythingHigh", () => {
+  // list has 6 slots: a, b(2), c, d(2)
+  test("flags 5s and 6s on at least 75% of all slots", () => {
+    expect(ratedNearlyEverythingHigh(list, { a: 6, b: [6, 6], c: 6, d: [6, 6] })).toBe(true);
+    expect(ratedNearlyEverythingHigh(list, { a: 5, b: [6, 5], c: 6, d: [6, 1] })).toBe(true); // 5 of 6
+    expect(ratedNearlyEverythingHigh(list, { a: 5, b: [6, 5], c: 2, d: [6, 1] })).toBe(false); // 4 of 6
+  });
+
+  test("unanswered and unshared items count against it", () => {
+    expect(ratedNearlyEverythingHigh(list, { a: 6, b: [6, 6] })).toBe(false);
+    expect(ratedNearlyEverythingHigh(list, {})).toBe(false);
+  });
+
+  test("ignores malformed values", () => {
+    expect(ratedNearlyEverythingHigh(list, { a: [6, 6], b: 6, c: 9, d: [6, 6] })).toBe(false);
   });
 });
 

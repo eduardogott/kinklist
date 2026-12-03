@@ -17,12 +17,19 @@
 //   { type: "end" }                         deletes the session for both
 // Object -> browser:
 //   { type: "state", seat, expiresAt, me, partner }   partner is null until someone joins
-//   { type: "results", threshold, matches, maybe }
+//   { type: "results", threshold, matches, maybe, partnerRatedAllHigh }
 //   { type: "error", error }                          error is one of LIVE_ERRORS
 //   { type: "ended" }
 import { DurableObject } from "cloudflare:workers";
 import list from "../public/data/kinks.json";
-import { MIN_SHARE_RANGE, THRESHOLD_RANGE, computeMatches, intInRange, sanitizeRatings } from "../public/shared/match.js";
+import {
+  MIN_SHARE_RANGE,
+  THRESHOLD_RANGE,
+  computeMatches,
+  intInRange,
+  ratedNearlyEverythingHigh,
+  sanitizeRatings,
+} from "../public/shared/match.js";
 import { openAnswers, sealAnswers } from "./crypto.js";
 
 export const LIVE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -186,7 +193,12 @@ export class LiveSession extends DurableObject {
           console.error(err);
           return fail(LIVE_ERRORS.invalid);
         }
-        return send(ws, { type: "results", threshold, ...computeMatches(list, mine, partner, threshold) });
+        return send(ws, {
+          type: "results",
+          threshold,
+          ...computeMatches(list, mine, partner, threshold),
+          partnerRatedAllHigh: ratedNearlyEverythingHigh(list, partner.ratings),
+        });
       }
 
       case "end":

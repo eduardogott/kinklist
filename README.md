@@ -225,6 +225,9 @@ Portuguese stays the default; the choice is remembered on the device.
   you shared, and by comparing at several levels, deduce your ratings. This is inherent to any
   matcher; the UI warns about it on the share-code screens and in the privacy section, the
   default number of uses is 1, and the sharing minimum lets people limit what can be found out.
+  Before sending, people see exactly which items can show up (a preview on the send screens).
+  When the other person rated 5 or 6 on at least 75% of the whole list (`ratedNearlyEverythingHigh`
+  in `public/shared/match.js`), the result carries `partnerRatedAllHigh` and the UI warns.
 - **Deletion key:** 10 characters, shown once when a code is created. Code + key delete the row
   immediately (`#/apagar`). The key alone does nothing.
 - **Links:** `https://<site>/#/comparar/XXXX-XXXX` and `https://<site>/#/ao-vivo/XXXX-XXXX`. The

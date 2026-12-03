@@ -11,6 +11,7 @@ import {
   THRESHOLD_RANGE,
   computeMatches,
   intInRange,
+  ratedNearlyEverythingHigh,
   sanitizeRatings,
   validateList,
 } from "../public/shared/match.js";
@@ -192,7 +193,11 @@ async function compare(request, env, ctx) {
       .catch((err) => console.error(err)),
   );
 
-  return json({ threshold, ...result });
+  return json({
+    threshold,
+    ...result,
+    partnerRatedAllHigh: ratedNearlyEverythingHigh(list, answersPartner.ratings),
+  });
 }
 
 // Deleting needs the code and its deletion key; the key alone is not enough.

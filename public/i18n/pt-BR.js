@@ -157,6 +157,9 @@ export default {
   },
 
   share: {
+    previewTitle: (n) => (n === 1 ? "Ver o item que pode aparecer" : `Ver os ${n} itens que podem aparecer`),
+    previewHint: "Isto é o que será enviado. A outra pessoa só vê os itens que ela também compartilhou e que chegam ao nível da comparação, nunca as notas.",
+    previewEmpty: "Nada atinge esse mínimo.",
     legend: "O que pode ser compartilhado",
     choice: (n) => (n === 1 ? "Compartilhar tudo o que avaliei, inclusive 1" : `Só compartilhar o que avaliei ${n}${n < 6 ? " ou mais" : ""}`),
     count: (shared, rated) =>
@@ -217,6 +220,8 @@ export default {
     meta: (n, label) => `Itens que os dois avaliaram ${n} (${label}) ou mais, respeitando o mínimo de compartilhamento de cada um.`,
     level: "Nível",
     empty: "Nada combinou nesse nível. Tentem um nível mais baixo.",
+    allHighTitle: "Atenção: a outra pessoa deu nota alta a quase tudo",
+    allHighText: "Ela marcou 5 ou 6 em quase todos os itens da lista. Pode ser sincero, mas também é o jeito de descobrir tudo o que você marcou: quem marca tudo no máximo vê todos os itens que você compartilhou. Se isso não parece com essa pessoa, desconfie.",
     maybeTitle: "Talvez",
     maybeText: "Um de vocês marcou no nível escolhido ou acima; o outro marcou mais baixo, mas ainda quis compartilhar. Bom assunto para conversar.",
     direction: (you, partner) => `Você: ${you} · Parceiro(a): ${partner}`,

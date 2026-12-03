@@ -100,6 +100,7 @@ describe("live sessions", () => {
       threshold: 3,
       matches: [{ id: "massagem", directions: ["give"] }, { id: "banho_juntos" }],
       maybe: [{ id: "motel" }],
+      partnerRatedAllHigh: false,
     });
 
     // The partner sees the same thing from their side.

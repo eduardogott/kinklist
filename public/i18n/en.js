@@ -146,6 +146,9 @@ export default {
   },
 
   share: {
+    previewTitle: (n) => (n === 1 ? "See the item that can show up" : `See the ${n} items that can show up`),
+    previewHint: "This is what will be sent. The other person only sees items they also shared that reach the comparison level, never the ratings.",
+    previewEmpty: "Nothing reaches this minimum.",
     legend: "What can be shared",
     choice: (n) => (n === 1 ? "Share everything I rated, including 1" : `Only share what I rated ${n}${n < 6 ? " or higher" : ""}`),
     count: (shared, rated) =>
@@ -205,6 +208,8 @@ export default {
     meta: (n, label) => `Items you both rated ${n} (${label}) or higher, respecting each person's sharing minimum.`,
     level: "Level",
     empty: "Nothing matched at this level. Try a lower level.",
+    allHighTitle: "Heads-up: the other person rated nearly everything high",
+    allHighText: "They gave 5 or 6 to almost every item on the list. It may be honest, but it's also how someone would find out everything you marked: whoever rates everything at the top sees every item you shared. If that doesn't sound like this person, be careful.",
     maybeTitle: "Maybe",
     maybeText: "One of you rated it at the chosen level or higher; the other rated it lower, but still chose to share it. A good thing to talk about.",
     direction: (you, partner) => `You: ${you} · Partner: ${partner}`,

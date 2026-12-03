@@ -1,5 +1,6 @@
 import { createScheduledController, createExecutionContext, env, SELF, waitOnExecutionContext } from "cloudflare:test";
 import { describe, expect, test } from "vitest";
+import list from "../public/data/kinks.json";
 import worker from "../src/worker.js";
 import { ORIGIN, createCode, post } from "./helpers.js";
 
@@ -87,9 +88,23 @@ describe("POST /api/compare", () => {
       threshold: 3,
       matches: [{ id: "massagem", directions: ["give"] }, { id: "banho_juntos" }],
       maybe: [{ id: "motel" }],
+      partnerRatedAllHigh: false,
     });
     expect(JSON.stringify(body)).not.toMatch(/Massagem|Banho/); // no labels from the server
     expect(await usesLeft()).toEqual([2, 2]);
+  });
+
+  test("warns when the partner rated nearly everything high", async () => {
+    const all = Object.fromEntries(list.items.map((item) => [item.id, item.hasRoles ? { give: 6, receive: 6 } : 6]));
+    const honest = (await createCode({ banho_juntos: 5, motel: 4 })).body;
+    const prober = (await createCode(all, { maxUses: 2 })).body;
+
+    const victimView = await post("/api/compare", { myCode: honest.code, partnerCode: prober.code, threshold: 4 });
+    expect(victimView.body.partnerRatedAllHigh).toBe(true);
+    expect(victimView.body.matches).toEqual([{ id: "banho_juntos" }, { id: "motel" }]);
+
+    const proberView = await post("/api/compare", { myCode: prober.code, partnerCode: honest.code, threshold: 4 });
+    expect(proberView.body.partnerRatedAllHigh).toBe(false);
   });
 
   test("a wrong partner code doesn't use up your own", async () => {

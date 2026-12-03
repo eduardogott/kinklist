@@ -109,6 +109,25 @@ export function computeMatches(list, mine, partner, threshold) {
   return { matches, maybe };
 }
 
+// "Rated nearly everything high" check, shown to the other person as a
+// warning: rating everything at the top is how someone would find out what
+// you marked. Counts answer slots (a role item has two) over the whole list,
+// so skipping or not sharing items keeps the share low.
+export const HIGH_RATING = 5;
+export const HIGH_SHARE = 0.75;
+
+export function ratedNearlyEverythingHigh(list, ratings) {
+  let slots = 0;
+  let high = 0;
+  for (const item of list.items) {
+    const value = ratings?.[item.id];
+    const values = item.hasRoles ? (Array.isArray(value) ? value : [0, 0]) : [Array.isArray(value) ? 0 : value];
+    slots += values.length;
+    high += values.filter((v) => isRating(v) && v >= HIGH_RATING).length;
+  }
+  return slots > 0 && high / slots >= HIGH_SHARE;
+}
+
 const ID_PATTERN = /^[a-z0-9_]{1,40}$/;
 const nonEmpty = (v) => typeof v === "string" && v.trim() !== "";
 

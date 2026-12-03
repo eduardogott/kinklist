@@ -579,19 +579,52 @@ function answeredSummary() {
 
 function renderSubmit() {
   $("submit-summary").textContent = answeredSummary();
-  updateShareCount("submit-form", "min-share-count");
+  updateShareCount("submit-form", "min-share-count", "submit-preview");
   showError("submit-error", null);
 }
 
-function updateShareCount(formRef, outputRef) {
+function updateShareCount(formRef, outputRef, previewRef) {
   const minShare = Number($(formRef).elements.minShare.value);
   const rated = countRated();
   $(outputRef).textContent = rated === 0 ? "" : t("share.count", countRated(minShare), rated);
+  renderSharePreview(previewRef, minShare);
+}
+
+// Lists exactly what would be sent at this minimum, grouped like the test,
+// with the person's own ratings (they never leave this screen as numbers
+// the other person can see).
+function renderSharePreview(ref, minShare) {
+  const shared = sharedRatings(minShare);
+  const groups = state.categories
+    .map((category) => ({
+      name: category.name,
+      items: category.items.filter((item) => Object.hasOwn(shared, item.id)),
+    }))
+    .filter((group) => group.items.length);
+  const count = groups.reduce((n, g) => n + g.items.length, 0);
+  $(`${ref}-title`).textContent = t("share.previewTitle", count);
+  if (!count) {
+    $(ref).replaceChildren(h("p", { class: "muted small" }, t("share.previewEmpty")));
+    return;
+  }
+  const scale = t("scale");
+  const parts = (item) => {
+    const value = shared[item.id];
+    if (!item.hasRoles) return [`${value} · ${scale[value]}`];
+    return SIDES.map((side, i) => (value[i] ? `${rolesOf(item)[side]}: ${value[i]}` : null)).filter(Boolean);
+  };
+  $(ref).replaceChildren(...groups.map((group) => h("section", { class: "preview-group" },
+    h("h3", {}, group.name),
+    h("ul", {}, ...group.items.map((item) => h("li", {},
+      h("span", { class: "preview-label" }, item.label),
+      h("span", { class: "muted small" }, parts(item).join(" · ")),
+    ))),
+  )));
 }
 
 function onSubmitFormChange(event) {
   const form = event.currentTarget;
-  if (event.target.name === "minShare") updateShareCount("submit-form", "min-share-count");
+  if (event.target.name === "minShare") updateShareCount("submit-form", "min-share-count", "submit-preview");
   if (event.target.name === "unlimited") form.elements.maxUses.disabled = event.target.checked;
 }
 
@@ -714,6 +747,7 @@ function renderResults() {
   $("results-title").textContent = t("results.title", total);
   $("results-meta").textContent = t("results.meta", threshold, t("scale")[threshold]);
   $("results-level-wrap").hidden = !isLive;
+  $("all-high-warning").hidden = !state.results.partnerRatedAllHigh;
   $("results-level").value = String(threshold);
   $("results-list").replaceChildren(...(total === 0 ? [h("p", { class: "empty" }, t("results.empty"))] : resultGroups(matches)));
   $("maybe-wrap").hidden = maybe.length === 0;
@@ -923,7 +957,7 @@ function renderLiveBanner() {
 
 function renderFinish() {
   $("finish-summary").textContent = answeredSummary();
-  updateShareCount("finish-form", "finish-share-count");
+  updateShareCount("finish-form", "finish-share-count", "finish-preview");
   showError("finish-error", null);
 }
 
@@ -1145,7 +1179,7 @@ document.addEventListener("keydown", (event) => {
 $("test-items").addEventListener("click", onRate);
 $("submit-form").addEventListener("change", onSubmitFormChange);
 $("submit-form").addEventListener("submit", onSubmit);
-$("finish-form").addEventListener("change", () => updateShareCount("finish-form", "finish-share-count"));
+$("finish-form").addEventListener("change", () => updateShareCount("finish-form", "finish-share-count", "finish-preview"));
 $("finish-form").addEventListener("submit", onFinish);
 $("join-form").addEventListener("submit", onJoin);
 $("compare-form").addEventListener("submit", onCompare);
