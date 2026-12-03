@@ -23,6 +23,10 @@ describe("sanitizeRatings", () => {
     expect(sanitizeRatings({ b: [5, 2], d: [1, 1] }, list, 2)).toEqual({ b: [5, 2] });
   });
 
+  test("keeps 1s when the minimum is 1", () => {
+    expect(sanitizeRatings({ a: 1, b: { give: 1, receive: 0 } }, list, 1)).toEqual({ a: 1, b: [1, 0] });
+  });
+
   test("drops skipped answers (0)", () => {
     expect(sanitizeRatings({ a: 0, b: { give: 0, receive: 4 } }, list, 2)).toEqual({ b: [0, 4] });
   });
@@ -80,6 +84,13 @@ describe("computeMatches", () => {
   test("shape mismatches (e.g. an item that gained roles) are skipped", () => {
     expect(computeMatches(list, person(2, { b: 6 }), person(2, { b: [6, 6] }), 2)).toEqual({ matches: [], maybe: [] });
     expect(computeMatches(list, person(2, { a: [6, 6] }), person(2, { a: 6 }), 2)).toEqual({ matches: [], maybe: [] });
+  });
+
+  test("shared 1s never count as a match or a maybe", () => {
+    const one = person(1, { a: 1, b: [1, 6], d: [1, 1] });
+    const keen = person(1, { a: 6, b: [6, 6], d: [6, 6] });
+    expect(computeMatches(list, one, keen, 2)).toEqual({ matches: [{ id: "b", directions: ["receive"] }], maybe: [] });
+    expect(computeMatches(list, one, one, 2)).toEqual({ matches: [], maybe: [] });
   });
 
   test("results are in list order and carry no ratings or labels", () => {

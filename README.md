@@ -94,26 +94,100 @@ profiles (or a normal and a private window).
 
 ## Editing the kink list
 
-Edit `public/data/kinks.json` and push (the Worker bundles the file at deploy time).
+The list lives in two files:
 
-- Each item: `id` (lowercase letters, digits, `_`), `category`, `label`, `hasRoles`.
-- Optional `roles: { "give": "...", "receive": "..." }` on role items: the labels for each side,
-  written from the rater's point of view, e.g. `"Dominar"` / `"Ser dominado(a)"`. Results show
-  them as "Você: Dominar · Parceiro(a): Ser dominado(a)". Without it, "Fazer" / "Receber" is used.
-- Optional `description`: shown as a tooltip (hover, keyboard focus or tap) in the test and results.
-- Categories appear in the order they first show up in the file.
-- **Bump `version`** whenever you change the list.
-- **Never reuse or rename an `id`** for a different meaning. To change what an item means, or to
-  switch `hasRoles`, give it a new id. Old codes keep working: comparisons only use ids that exist
-  in the current list and in both answer sets, and role/single shape mismatches are skipped.
-- `npm test` validates the file. A malformed list also makes the Worker fail at startup, so a bad
-  edit fails the deploy instead of going live.
+- `public/data/kinks.json`: the list itself, with the Portuguese text. This is the one that
+  matters for matching.
+- `public/data/kinks.en.json`: the English text for the same items (optional per item).
 
-**English text for the list** lives in `public/data/kinks.en.json`: `categories` maps each
-Portuguese category name to its English name, and `items` maps each id to `label`, and optionally
-`description` and `roles`. Anything missing falls back to Portuguese, but `npm test` currently
-requires every item and category to be translated (see `test/i18n.test.js` to relax that). When
-you add or rename a category, update its key here too.
+After any change, run `npm test` (it validates both files), then push to `main` to deploy.
+
+### The shape of `kinks.json`
+
+```json
+{
+  "version": 3,
+  "items": [
+    { "id": "banho_juntos", "category": "Carinho e sensualidade", "label": "Banho juntos", "hasRoles": false },
+    { "id": "massagem", "category": "Carinho e sensualidade", "label": "Massagem sensual", "hasRoles": true,
+      "roles": { "give": "Fazer massagem", "receive": "Receber massagem" },
+      "description": "Optional explanation shown when someone taps the name." }
+  ]
+}
+```
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `id` | yes | Permanent identifier: lowercase letters, digits and `_`, up to 40 characters. Never shown to users. |
+| `category` | yes | The part of the test the item belongs to. Items with the same text are grouped together. |
+| `label` | yes | The text people see. |
+| `hasRoles` | yes | `false`: rated once ("Banho juntos"). `true`: rated twice, once per side ("Dominar" / "Ser dominado(a)"), and matched crosswise (your "give" with the partner's "receive"). |
+| `roles` | no | Only with `hasRoles: true`. `{ "give": "...", "receive": "..." }`, written from the point of view of the person answering. Without it, "Fazer" / "Receber" is used. |
+| `description` | no | Explanation shown as a tooltip in the test and in the results. Good for jargon and for safety notes. |
+
+### Adding an item
+
+1. Pick a new `id` that has never been used before (check the file and the git history).
+2. Add the item to `items`, next to the others of its category. The position in the file is the
+   order in the test.
+3. Decide `hasRoles`: does it make sense for one person to want to *do* it and the other to
+   *receive* it? Then `true`, with `roles` labels that read well after "Você: ..." and
+   "Parceiro(a): ...".
+4. Add a `description` if the name isn't obvious to everyone, or if there's a safety point.
+5. Add the English text to `kinks.en.json` (see below).
+6. Increase `version` by 1.
+7. `npm test`, then push.
+
+### Adding or renaming a category
+
+- A new category is created just by using a new `category` text on an item. Categories appear in
+  the test in the order they first show up in the file, so put the new items where you want the
+  part to be.
+- To rename a category, change the `category` text on all its items, and the matching key in
+  `kinks.en.json` → `categories`. Renaming a category is safe: answers are tied to item ids, not
+  to categories.
+
+### Changing or removing an item
+
+- **Fixing the wording** of a `label`, `roles` or `description` (same meaning): just edit it.
+- **Changing what an item means**, or switching `hasRoles`: don't edit it in place. Remove the
+  old item and add a new one with a **new id**. Otherwise answers given to the old meaning would
+  be matched against the new one.
+- **Removing** an item: delete it. Old answers and old codes keep working; comparisons only use
+  ids that exist in the current list and in both people's answers.
+- **Never reuse an id** that was removed, for anything.
+- Increase `version` whenever you change the list.
+
+### English text (`kinks.en.json`)
+
+```json
+{
+  "categories": { "Carinho e sensualidade": "Affection and sensuality" },
+  "items": {
+    "banho_juntos": { "label": "Showering together" },
+    "massagem": { "label": "Sensual massage",
+      "roles": { "give": "Give a massage", "receive": "Get a massage" },
+      "description": "..." }
+  }
+}
+```
+
+- `categories` maps each Portuguese category name to its English name.
+- `items` maps each id to `label` and, when the item has them, `roles` and `description`.
+- Anything missing falls back to Portuguese, but `npm test` currently requires every item,
+  category, role and description to be translated so the English list stays complete. To allow
+  gaps while you work, remove the test "kinks.en.json translates every item and category" in
+  `test/i18n.test.js`.
+
+### What `npm test` checks
+
+- Every item has a valid, unique `id`, a `category`, a `label` and a boolean `hasRoles`.
+- `roles` only on items with `hasRoles: true`, with both `give` and `receive`.
+- No empty `description`.
+- `kinks.en.json` only refers to ids and categories that exist, with roles only where the item has them.
+
+A malformed `kinks.json` also makes the Worker fail at startup, so a bad edit fails the deploy
+instead of going live.
 
 ## Translating the interface
 

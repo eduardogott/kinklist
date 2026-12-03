@@ -29,11 +29,16 @@ describe("POST /api/codes", () => {
   });
 
   test("validates the settings", async () => {
-    for (const bad of [{ minShare: 1 }, { expiryDays: 31 }, { maxUses: 0 }, { maxUses: "3" }]) {
+    for (const bad of [{ minShare: 0 }, { minShare: 7 }, { expiryDays: 31 }, { maxUses: 0 }, { maxUses: "3" }]) {
       const { status, body } = await createCode({ banho_juntos: 5 }, bad);
       expect(status).toBe(400);
       expect(body.error).toBe("invalid_settings");
     }
+  });
+
+  test("allows sharing from 1, if the person chooses to", async () => {
+    const { status } = await createCode({ banho_juntos: 1 }, { minShare: 1 });
+    expect(status).toBe(201);
   });
 
   test("accepts unlimited uses", async () => {

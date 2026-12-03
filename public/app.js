@@ -2,7 +2,7 @@ import { LANGUAGES, DEFAULT_LANGUAGE, findLanguage, translateList, translator } 
 import defaultMessages from "./i18n/pt-BR.js";
 import { LiveClient } from "./live-client.js";
 import { formatCode, formatKey, generateToken, normalizeCode, normalizeDeleteKey } from "./shared/codes.js";
-import { DEFAULT_LEVEL, DEFAULT_MIN_SHARE, LEVELS, SCALE_MAX, SIDES, sanitizeRatings } from "./shared/match.js";
+import { DEFAULT_LEVEL, DEFAULT_MIN_SHARE, LEVELS, SCALE_MAX, SHARE_LEVELS, SIDES, sanitizeRatings } from "./shared/match.js";
 
 const SKIPPED = 0;
 const REJECTED = 1; // "Nunca faria", used by "none of this appeals to me"
@@ -130,7 +130,7 @@ function applyStatic() {
   for (const ref of ["min-share", "finish-min-share"]) {
     const box = $(ref);
     const checked = Number(box.querySelector("input:checked")?.value) || DEFAULT_MIN_SHARE;
-    box.replaceChildren(...LEVELS.map((n) => h("label", { class: "choice" },
+    box.replaceChildren(...SHARE_LEVELS.map((n) => h("label", { class: "choice" },
       h("input", { type: "radio", name: "minShare", value: n, checked: n === checked }),
       h("span", {}, h("strong", {}, t("share.choice", n)), h("small", {}, `${n} = ${scale[n]}`)),
     )));

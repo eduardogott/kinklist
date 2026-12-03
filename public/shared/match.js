@@ -8,10 +8,15 @@
 // visitor's language, so the server never needs any display text.
 
 export const SCALE_MAX = 6;
-export const MIN_SHARE_RANGE = [2, SCALE_MAX];
+// Sharing from 1 is allowed: it is each person's choice. A shared 1 ("would
+// never do it") never shows up as a match or a maybe, though.
+export const MIN_SHARE_RANGE = [1, SCALE_MAX];
 export const THRESHOLD_RANGE = [2, SCALE_MAX];
-// Values offered for the sharing minimum and the comparison level.
+// Values offered for the sharing minimum and for the comparison level.
+export const SHARE_LEVELS = [1, 2, 3, 4, 5, 6];
 export const LEVELS = [2, 3, 4, 5, 6];
+// Lowest rating that can count towards a match or a maybe.
+const LOWEST_POSITIVE = 2;
 // Defaults: share from 3 (curious) and show matches from 4 (I like it), so
 // "I like it" + "curious" lands in "maybe" instead of being lost or mixed in.
 export const DEFAULT_MIN_SHARE = 3;
@@ -56,8 +61,8 @@ export function sanitizeRatings(input, list, minShare) {
 //
 // A pair of ratings (mine, partner's) is:
 //   - a match when both are at or above the level and their owner's minimum;
-//   - a "maybe" when both were shared (at or above their owner's minimum) and
-//     only one of them reaches the level.
+//   - a "maybe" when both were shared (at or above their owner's minimum),
+//     both are at least 2 and only one of them reaches the level.
 // For role items each direction is checked on its own: "give" means the
 // person on the "mine" side does it and the partner receives; "receive" is
 // the reverse. Only ids in the current list and in both answer sets count.
@@ -68,6 +73,7 @@ export function computeMatches(list, mine, partner, threshold) {
 
   const classify = (a, b) => {
     if (!at(a, mine.minShare) || !at(b, partner.minShare)) return null;
+    if (a < LOWEST_POSITIVE || b < LOWEST_POSITIVE) return null;
     const upA = at(a, floorMine);
     const upB = at(b, floorPartner);
     if (upA && upB) return "match";

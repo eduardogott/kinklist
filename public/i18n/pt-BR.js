@@ -158,7 +158,7 @@ export default {
 
   share: {
     legend: "O que pode ser compartilhado",
-    choice: (n) => `Só compartilhar o que avaliei ${n}${n < 6 ? " ou mais" : ""}`,
+    choice: (n) => (n === 1 ? "Compartilhar tudo o que avaliei, inclusive 1" : `Só compartilhar o que avaliei ${n}${n < 6 ? " ou mais" : ""}`),
     count: (shared, rated) =>
       `Com esse mínimo, ${shared} de ${rated} respostas avaliadas podem aparecer numa comparação. As outras, e as puladas, nem saem do seu aparelho.`,
   },

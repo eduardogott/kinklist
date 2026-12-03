@@ -147,7 +147,7 @@ export default {
 
   share: {
     legend: "What can be shared",
-    choice: (n) => `Only share what I rated ${n}${n < 6 ? " or higher" : ""}`,
+    choice: (n) => (n === 1 ? "Share everything I rated, including 1" : `Only share what I rated ${n}${n < 6 ? " or higher" : ""}`),
     count: (shared, rated) =>
       `With this minimum, ${shared} of your ${rated} rated answers can show up in a comparison. The rest, and skipped ones, never leave your device.`,
   },
