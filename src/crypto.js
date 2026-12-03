@@ -4,6 +4,13 @@
 //   data key    = HMAC(secret, "data" | code)               -> AES-256-GCM key for the answers
 //   delete_hash = HMAC(secret, "delete" | code | deleteKey) -> proves ownership for deletion
 // A copy of the database alone cannot be linked to codes or decrypted.
+//
+// Live sessions (src/live.js) use the same scheme with their own labels:
+//   object name = HMAC(secret, "live" | code)                -> Durable Object name
+//   seat hash   = HMAC(secret, "seat" | code | token)        -> who holds each of the two seats
+//   answers are encrypted like codes, under the session code and the seat's row id.
+
+import { MIN_SHARE_RANGE, intInRange } from "../public/shared/match.js";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -35,6 +42,14 @@ async function dataKey(secret, code, usage) {
 
 export async function codeId(secret, code) {
   return toHex(await mac(secret, "id", code));
+}
+
+export async function liveName(secret, code) {
+  return toHex(await mac(secret, "live", code));
+}
+
+export async function seatHash(secret, code, token) {
+  return toHex(await mac(secret, "seat", code, token));
 }
 
 export async function deletionHash(secret, code, deleteKey) {
@@ -79,4 +94,20 @@ function toBase64(bytes) {
 
 function fromBase64(text) {
   return Uint8Array.from(atob(text), (ch) => ch.charCodeAt(0));
+}
+
+// Answers are stored as { r: ratings, m: minShare }. openAnswers checks the
+// shape so a bad row fails loudly instead of producing odd results.
+export function sealAnswers(secret, code, id, { ratings, minShare }) {
+  return encryptPayload(secret, code, id, { r: ratings, m: minShare });
+}
+
+export async function openAnswers(secret, code, id, blob) {
+  const payload = await decryptPayload(secret, code, id, blob);
+  const minShare = intInRange(payload?.m, MIN_SHARE_RANGE);
+  const ratings = payload?.r;
+  if (minShare === null || !ratings || typeof ratings !== "object" || Array.isArray(ratings)) {
+    throw new Error("stored payload has an unexpected shape");
+  }
+  return { ratings, minShare };
 }
