@@ -123,7 +123,8 @@ After any change, run `npm test` (it validates both files), then push to `main` 
 | `label` | yes | The text people see. |
 | `hasRoles` | yes | `false`: rated once ("Banho juntos"). `true`: rated twice, once per side ("Dominar" / "Ser dominado(a)"), and matched crosswise (your "give" with the partner's "receive"). |
 | `roles` | no | Only with `hasRoles: true`. `{ "give": "...", "receive": "..." }`, written from the point of view of the person answering. Without it, "Fazer" / "Receber" is used. |
-| `description` | no | Explanation shown as a tooltip in the test and in the results. Good for jargon and for safety notes. |
+| `description` | no | Explanation shown right below the name, in the test and in the results. Good for jargon and for safety notes. |
+| `image` | no | A Wikimedia Commons file name, e.g. `"Spider gag.jpg"` (without `File:`). The test shows a "Ver imagem" button; the picture is loaded from Wikimedia only when pressed, with a link to the file page for author and license. Same picture in every language. |
 
 ### Adding an item
 
@@ -133,7 +134,9 @@ After any change, run `npm test` (it validates both files), then push to `main` 
 3. Decide `hasRoles`: does it make sense for one person to want to *do* it and the other to
    *receive* it? Then `true`, with `roles` labels that read well after "Você: ..." and
    "Parceiro(a): ...".
-4. Add a `description` if the name isn't obvious to everyone, or if there's a safety point.
+4. Add a `description` if the name isn't obvious to everyone, or if there's a safety point. If a
+   picture explains it better (gear, positions), add an `image` from Wikimedia Commons: copy the
+   file name from the file page title, after `File:`.
 5. Add the English text to `kinks.en.json` (see below).
 6. Increase `version` by 1.
 7. `npm test`, then push.
@@ -183,7 +186,7 @@ After any change, run `npm test` (it validates both files), then push to `main` 
 
 - Every item has a valid, unique `id`, a `category`, a `label` and a boolean `hasRoles`.
 - `roles` only on items with `hasRoles: true`, with both `give` and `receive`.
-- No empty `description`.
+- No empty `description`; `image`, when set, looks like a Commons file name (`Name.jpg`, `.png`, `.svg`, `.gif`, `.webp`).
 - `kinks.en.json` only refers to ids and categories that exist, with roles only where the item has them.
 
 A malformed `kinks.json` also makes the Worker fail at startup, so a bad edit fails the deploy

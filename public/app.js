@@ -2,7 +2,7 @@ import { LANGUAGES, DEFAULT_LANGUAGE, findLanguage, translateList, translator } 
 import defaultMessages from "./i18n/pt-BR.js";
 import { LiveClient } from "./live-client.js";
 import { formatCode, formatKey, generateToken, normalizeCode, normalizeDeleteKey } from "./shared/codes.js";
-import { DEFAULT_LEVEL, DEFAULT_MIN_SHARE, LEVELS, SCALE_MAX, SHARE_LEVELS, SIDES, sanitizeRatings } from "./shared/match.js";
+import { DEFAULT_LEVEL, DEFAULT_MIN_SHARE, LEVELS, SCALE_MAX, SHARE_LEVELS, SIDES, commonsImage, sanitizeRatings } from "./shared/match.js";
 
 const SKIPPED = 0;
 const REJECTED = 1; // "Nunca faria", used by "none of this appeals to me"
@@ -450,7 +450,11 @@ function renderTest() {
 }
 
 function itemCard(item) {
-  const li = h("li", { class: "item" }, termLabel(item, "p", "item-label", "t"));
+  const li = h("li", { class: "item" },
+    h("p", { class: "item-label" }, item.label),
+    item.description ? h("p", { class: "item-desc" }, item.description) : "",
+    item.image ? imageToggle(item) : "",
+  );
   for (const side of sidesOf(item)) li.append(scaleRow(item, side));
   markBlank(li, item);
   return li;
@@ -462,16 +466,38 @@ function markBlank(li, item) {
 
 const rolesOf = (item) => item.roles || t("roles");
 
-// Label with an optional explanation: shown on hover (mouse), focus
-// (keyboard) or tap (touch).
-function termLabel(item, tag, className, idPrefix) {
-  if (!item.description) return h(tag, { class: className }, item.label);
-  const tipId = `${idPrefix}-${item.id}`;
-  return h(tag, { class: `${className} has-tip` },
-    h("button", { type: "button", class: "term", "aria-expanded": "false", "aria-describedby": tipId },
-      item.label, " ", h("span", { class: "tip-icon", "aria-hidden": "true" }, "?")),
-    h("span", { class: "tip", role: "tooltip", id: tipId }, item.description),
+// Example image, hidden until asked for. The <img> is only created on the
+// first press, so nothing is requested from Wikimedia before that.
+function imageToggle(item) {
+  const box = h("div", { class: "item-image", id: `img-${item.id}`, hidden: true });
+  return h("div", { class: "item-media" },
+    h("button", {
+      type: "button",
+      class: "link image-toggle",
+      "data-action": "toggle-image",
+      "data-id": item.id,
+      "aria-expanded": "false",
+      "aria-controls": box.id,
+    }, t("test.showImage")),
+    box,
   );
+}
+
+function toggleImage(button) {
+  const item = state.itemsById.get(button.dataset.id);
+  const box = document.getElementById(button.getAttribute("aria-controls"));
+  if (!item?.image || !box) return;
+  const open = box.hidden;
+  if (open && !box.firstChild) {
+    const { src, page } = commonsImage(item.image);
+    box.append(
+      h("img", { src, alt: t("test.imageAlt", item.label), decoding: "async", referrerpolicy: "no-referrer" }),
+      h("a", { href: page, target: "_blank", rel: "noopener noreferrer", class: "image-credit" }, t("test.imageCredit")),
+    );
+  }
+  box.hidden = !open;
+  button.setAttribute("aria-expanded", String(open));
+  button.textContent = open ? t("test.hideImage") : t("test.showImage");
 }
 
 function scaleRow(item, side) {
@@ -731,7 +757,8 @@ function resultGroups(groups) {
   return groups.map((group) => h("section", { class: "result-group" },
     h("h2", {}, group.name),
     h("ul", {}, ...group.items.map(({ item, directions }) => h("li", {},
-      termLabel(item, "span", "result-label", "r"),
+      h("span", { class: "result-label" }, item.label),
+      item.description ? h("span", { class: "result-desc" }, item.description) : "",
       ...directions.map((dir) => h("span", { class: "badge" }, directionText(dir, rolesOf(item)))),
     ))),
   ));
@@ -1068,15 +1095,10 @@ async function share(text, url) {
   } catch { /* cancelled or unsupported */ }
 }
 
-function closeTips(except = null) {
-  for (const term of document.querySelectorAll('.term[aria-expanded="true"]')) {
-    if (term !== except) term.setAttribute("aria-expanded", "false");
-  }
-}
-
 // ---------- events ----------
 
 const actions = {
+  "toggle-image": toggleImage,
   "confirm-age"() {
     state.ageOk = true;
     storage.set("sessionStorage", AGE_KEY, "1");
@@ -1166,15 +1188,8 @@ const actions = {
 };
 
 document.addEventListener("click", (event) => {
-  const term = event.target.closest(".term");
-  closeTips(term);
-  if (term) term.setAttribute("aria-expanded", String(term.getAttribute("aria-expanded") !== "true"));
-
   const button = event.target.closest("[data-action]");
   if (button && actions[button.dataset.action]) actions[button.dataset.action](button);
-});
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") closeTips();
 });
 $("test-items").addEventListener("click", onRate);
 $("submit-form").addEventListener("change", onSubmitFormChange);
