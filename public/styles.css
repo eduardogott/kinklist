@@ -184,7 +184,6 @@ h1:focus,
 .btn:focus-visible,
 .opt:focus-visible,
 .skip:focus-visible,
-.term:focus-visible,
 .ov-item:focus-visible,
 .link:focus-visible,
 input:focus-visible,
@@ -438,55 +437,27 @@ summary:focus-visible {
 }
 .step-nav .btn { flex: 1; }
 
-/* jargon tooltips */
+/* item descriptions and example images */
 
-.has-tip { position: relative; }
-.term {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  text-decoration: underline dotted var(--muted);
-  text-underline-offset: 4px;
-  cursor: help;
-}
-.tip-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  margin-left: 2px;
-  border-radius: 50%;
-  background: var(--surface-2);
+.item-label:has(+ .item-desc) { margin-bottom: 4px; }
+.item-desc {
+  margin: 0 0 10px;
   color: var(--muted);
-  font-size: 0.72rem;
-  font-weight: 700;
-  vertical-align: 1px;
-}
-.tip {
-  display: none;
-  position: absolute;
-  z-index: 3;
-  top: calc(100% + 6px);
-  left: 0;
-  right: 0;
-  max-width: 420px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--text);
-  color: var(--bg);
-  box-shadow: var(--shadow);
-  font-size: 0.875rem;
-  font-weight: 400;
+  font-size: 0.9rem;
   line-height: 1.45;
 }
-.term[aria-expanded="true"] + .tip,
-.term:focus-visible + .tip { display: block; }
-@media (hover: hover) {
-  .term:hover + .tip { display: block; }
+.item-media { margin: 0 0 12px; }
+.image-toggle { font-size: 0.9rem; }
+.item-image { margin-top: 8px; }
+.item-image img {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  border-radius: 10px;
+  background: var(--surface-2);
 }
+.image-credit { display: inline-block; margin-top: 4px; color: var(--muted); font-size: 0.8rem; }
+.result-desc { margin-top: -4px; color: var(--muted); font-size: 0.85rem; font-weight: 400; }
 
 /* dialogs */
 
