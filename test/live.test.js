@@ -89,31 +89,31 @@ describe("live sessions", () => {
     a.send({ type: "results", threshold: 3 });
     expect((await a.next("error")).error).toBe("not_ready");
 
-    a.send({ type: "finish", minShare: 2, ratings: { banho_juntos: 5, motel: 6, massagem: { give: 5, receive: 1 } } });
+    a.send({ type: "finish", minShare: 2, ratings: { sexo_banho: 5, rapidinha: 6, aftercare: { give: 5, receive: 1 } } });
     await until(b, (s) => s.partner.done);
-    b.send({ type: "finish", minShare: 2, ratings: { banho_juntos: 4, motel: 2, massagem: { give: 1, receive: 6 } } });
+    b.send({ type: "finish", minShare: 2, ratings: { sexo_banho: 4, rapidinha: 2, aftercare: { give: 1, receive: 6 } } });
     await until(a, (s) => s.partner.done && s.me.done);
 
     a.send({ type: "results", threshold: 3 });
     expect(await a.next("results")).toEqual({
       type: "results",
       threshold: 3,
-      matches: [{ id: "massagem", directions: ["give"] }, { id: "banho_juntos" }],
-      maybe: [{ id: "motel" }],
+      matches: [{ id: "aftercare", directions: ["give"] }, { id: "sexo_banho" }],
+      maybe: [{ id: "rapidinha" }],
       notApplicable: [],
       partnerRatedAllHigh: false,
     });
 
     // The partner sees the same thing from their side.
     b.send({ type: "results", threshold: 3 });
-    expect((await b.next("results")).matches).toEqual([{ id: "massagem", directions: ["receive"] }, { id: "banho_juntos" }]);
+    expect((await b.next("results")).matches).toEqual([{ id: "aftercare", directions: ["receive"] }, { id: "sexo_banho" }]);
 
     // Any level can be asked for, with no credits involved.
     b.send({ type: "results", threshold: 5 });
     expect(await b.next("results")).toMatchObject({
       threshold: 5,
-      matches: [{ id: "massagem", directions: ["receive"] }],
-      maybe: [{ id: "banho_juntos" }, { id: "motel" }],
+      matches: [{ id: "aftercare", directions: ["receive"] }],
+      maybe: [{ id: "rapidinha" }, { id: "sexo_banho" }],
       notApplicable: [],
     });
 
@@ -126,20 +126,20 @@ describe("live sessions", () => {
     const { code } = await createSession();
     const a = await connect(code);
     const b = await connect(code);
-    a.send({ type: "finish", minShare: 6, ratings: { sexo_oral: { give: 6, receive: -1 } } });
+    a.send({ type: "finish", minShare: 6, ratings: { oral_penis: { give: 6, receive: -1 } } });
     await until(b, (s) => s.partner.done);
-    b.send({ type: "finish", minShare: 3, ratings: { sexo_oral: { give: 5, receive: 5 } } });
+    b.send({ type: "finish", minShare: 3, ratings: { oral_penis: { give: 5, receive: 5 } } });
     await until(a, (s) => s.partner?.done && s.me.done);
 
     a.send({ type: "results", threshold: 4 });
     expect(await a.next("results")).toMatchObject({
-      matches: [{ id: "sexo_oral", directions: ["give"] }],
-      notApplicable: [{ id: "sexo_oral", directions: ["receive"], by: "me" }],
+      matches: [{ id: "oral_penis", directions: ["give"] }],
+      notApplicable: [{ id: "oral_penis", directions: ["receive"], by: "me" }],
     });
     b.send({ type: "results", threshold: 4 });
     expect(await b.next("results")).toMatchObject({
-      matches: [{ id: "sexo_oral", directions: ["receive"] }],
-      notApplicable: [{ id: "sexo_oral", directions: ["give"], by: "partner" }],
+      matches: [{ id: "oral_penis", directions: ["receive"] }],
+      notApplicable: [{ id: "oral_penis", directions: ["give"], by: "partner" }],
     });
   });
 
@@ -174,7 +174,7 @@ describe("live sessions", () => {
     const { code } = await createSession();
     const a = await connect(code);
     const b = await connect(code);
-    a.send({ type: "finish", minShare: 3, ratings: { banho_juntos: 5 } });
+    a.send({ type: "finish", minShare: 3, ratings: { sexo_banho: 5 } });
     await until(b, (s) => s.partner.done);
     a.send({ type: "unfinish" });
     await until(b, (s) => !s.partner.done);
@@ -184,9 +184,9 @@ describe("live sessions", () => {
   test("finishing validates the answers", async () => {
     const { code } = await createSession();
     const a = await connect(code);
-    a.send({ type: "finish", minShare: 9, ratings: { banho_juntos: 5 } });
+    a.send({ type: "finish", minShare: 9, ratings: { sexo_banho: 5 } });
     expect((await a.next("error")).error).toBe("invalid_settings");
-    a.send({ type: "finish", minShare: 5, ratings: { banho_juntos: 4 } });
+    a.send({ type: "finish", minShare: 5, ratings: { sexo_banho: 4 } });
     expect((await a.next("error")).error).toBe("nothing_shared");
     a.send({ type: "progress", answered: 5, total: 2 });
     expect((await a.next("error")).error).toBe("bad_format");
@@ -198,14 +198,14 @@ describe("live sessions", () => {
     const { code } = await createSession();
     const a = await connect(code);
     const b = await connect(code);
-    a.send({ type: "finish", minShare: 2, ratings: { banho_juntos: 5 } });
+    a.send({ type: "finish", minShare: 2, ratings: { sexo_banho: 5 } });
     await until(b, (s) => s.partner.done);
 
     const stub = env.LIVE.get(env.LIVE.idFromName(await liveName(env.CODE_SECRET, code)));
     const { runInDurableObject } = await import("cloudflare:test");
     const stored = await runInDurableObject(stub, async (_instance, state) => state.storage.get("answers:0"));
     expect(typeof stored).toBe("string");
-    expect(stored).not.toContain("banho_juntos");
+    expect(stored).not.toContain("sexo_banho");
 
     b.send({ type: "end" });
     await a.next("ended");
@@ -239,7 +239,7 @@ describe("live sessions", () => {
 
   test("session codes don't work as share codes and vice versa", async () => {
     const { code } = await createSession();
-    const share = (await post("/api/codes", { ratings: { banho_juntos: 5 }, minShare: 2, expiryDays: 1, maxUses: 1 })).body;
+    const share = (await post("/api/codes", { ratings: { sexo_banho: 5 }, minShare: 2, expiryDays: 1, maxUses: 1 })).body;
     expect((await post("/api/compare", { myCode: code, partnerCode: share.code, threshold: 3 })).body.error).toBe("invalid_code");
     expect((await (await connect(share.code)).next("error")).error).toBe("invalid_session");
     expect((await listDurableObjectIds(env.LIVE)).length).toBeGreaterThan(0);

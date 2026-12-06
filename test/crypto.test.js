@@ -12,7 +12,7 @@ import {
 
 const secret = "test-secret-that-is-at-least-32-characters-long";
 const otherSecret = "another-secret-that-is-also-32-characters-long!";
-const payload = { r: { massagem: [5, 0], banho_juntos: 4 }, m: 3 };
+const payload = { r: { aftercare: [5, 0], sexo_banho: 4 }, m: 3 };
 
 describe("crypto", () => {
   test("ids are deterministic per code and secret, and hide the code", async () => {
@@ -37,7 +37,7 @@ describe("crypto", () => {
   test("payload round-trips with the right code, secret and id", async () => {
     const id = await codeId(secret, "ABCDEFGH");
     const blob = await encryptPayload(secret, "ABCDEFGH", id, payload);
-    expect(blob).not.toContain("massagem");
+    expect(blob).not.toContain("aftercare");
     expect(await decryptPayload(secret, "ABCDEFGH", id, blob)).toEqual(payload);
   });
 

@@ -66,14 +66,14 @@ describe("list translations", () => {
 
   test("validateTranslation rejects unknown ids and roles on single items", () => {
     expect(() => validateTranslation(list, { items: { nope: { label: "x" } } })).toThrow(/unknown item/);
-    expect(() => validateTranslation(list, { items: { banho_juntos: { roles: { give: "a", receive: "b" } } } })).toThrow(/without hasRoles/);
+    expect(() => validateTranslation(list, { items: { sexo_banho: { roles: { give: "a", receive: "b" } } } })).toThrow(/without hasRoles/);
     expect(() => validateTranslation(list, { categories: { Nope: "x" } })).toThrow(/unknown category/);
   });
 
   test("translateList keeps ids and categories, changes only the text", () => {
     const translated = translateList(list, listEn);
     expect(translated.items.map((i) => [i.id, i.category, i.hasRoles])).toEqual(list.items.map((i) => [i.id, i.category, i.hasRoles]));
-    expect(translated.items.find((i) => i.id === "massagem").label).toBe("Sensual massage");
+    expect(translated.items.find((i) => i.id === "aftercare").label).toBe("Aftercare");
     expect(translated.categoryName("Brinquedos")).toBe("Toys");
     expect(translateList(list, null).items[0].label).toBe(list.items[0].label);
   });
