@@ -146,6 +146,20 @@ export function ratedNearlyEverythingHigh(list, ratings) {
 }
 
 const ID_PATTERN = /^[a-z0-9_]{1,40}$/;
+
+// Optional item images are Wikimedia Commons files, given by file name
+// ("Spider gag.jpg", without "File:"). They are not hosted here: the browser
+// loads them from Wikimedia only when someone presses "show image".
+const IMAGE_PATTERN = /^[^/\\#?[\]{}|<>:]{1,200}\.(jpe?g|png|gif|webp|svg)$/i;
+export const IMAGE_WIDTH = 640;
+
+export function commonsImage(name) {
+  const file = encodeURIComponent(name.trim().replace(/ /g, "_"));
+  return {
+    src: `https://commons.wikimedia.org/wiki/Special:FilePath/${file}?width=${IMAGE_WIDTH}`,
+    page: `https://commons.wikimedia.org/wiki/File:${file}`,
+  };
+}
 const nonEmpty = (v) => typeof v === "string" && v.trim() !== "";
 
 // Throws on a malformed kink list. Used by the tests and at Worker startup.
@@ -168,6 +182,9 @@ export function validateList(list) {
     }
     if (item.description !== undefined && !nonEmpty(item.description)) {
       throw new Error(`description must be a non-empty string: ${item.id}`);
+    }
+    if (item.image !== undefined && (typeof item.image !== "string" || !IMAGE_PATTERN.test(item.image.trim()))) {
+      throw new Error(`image must be a Wikimedia Commons file name like "Example.jpg": ${item.id}`);
     }
   }
 }

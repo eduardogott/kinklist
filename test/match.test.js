@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import realList from "../public/data/kinks.json";
-import { NOT_APPLICABLE as NA, computeMatches, ratedNearlyEverythingHigh, sanitizeRatings, validateList } from "../public/shared/match.js";
+import { NOT_APPLICABLE as NA, commonsImage, computeMatches, ratedNearlyEverythingHigh, sanitizeRatings, validateList } from "../public/shared/match.js";
 
 const list = {
   version: 1,
@@ -160,6 +160,17 @@ describe("validateList", () => {
     expect(() => validateList(bad({ ...list.items[0], roles: { give: "a", receive: "b" } }))).toThrow(/without hasRoles/);
     expect(() => validateList(bad({ ...list.items[1], roles: { give: "a" } }))).toThrow(/roles.receive/);
     expect(() => validateList(bad({ ...list.items[2], description: " " }))).toThrow(/description/);
+    expect(() => validateList(bad({ ...list.items[2], image: "Spider gag.jpg" }))).not.toThrow();
+    for (const image of ["", "File:Spider gag.jpg", "https://upload.wikimedia.org/x.jpg", "gag", 42]) {
+      expect(() => validateList(bad({ ...list.items[2], image })), String(image)).toThrow(/image/);
+    }
     expect(() => validateList(bad({ ...list.items[0], id: "Bad Id" }))).toThrow(/bad id/);
+  });
+
+  test("builds Wikimedia Commons URLs from a file name", () => {
+    expect(commonsImage("Spider gag (1).jpg")).toEqual({
+      src: "https://commons.wikimedia.org/wiki/Special:FilePath/Spider_gag_(1).jpg?width=640",
+      page: "https://commons.wikimedia.org/wiki/File:Spider_gag_(1).jpg",
+    });
   });
 });
