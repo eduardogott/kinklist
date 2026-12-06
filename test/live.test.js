@@ -47,8 +47,8 @@ async function connect(code, token = generateToken(), headers = {}) {
   };
 }
 
-async function createSession() {
-  const { status, body } = await post("/api/live", {});
+async function createSession(minShare = 2) {
+  const { status, body } = await post("/api/live", { minShare });
   expect(status).toBe(201);
   return body;
 }
@@ -62,22 +62,29 @@ async function until(client, predicate) {
 }
 
 describe("live sessions", () => {
-  test("creating a session returns a code and an expiry about a day ahead", async () => {
-    const { code, expiresAt } = await createSession();
+  test("creating a session returns a code, its sharing minimum and an expiry about a day ahead", async () => {
+    const { code, expiresAt, minShare } = await createSession(4);
     expect(code).toMatch(/^[2-9A-Z]{8}$/);
+    expect(minShare).toBe(4);
     const hours = (expiresAt - Date.now() / 1000) / 3600;
     expect(hours).toBeGreaterThan(23.9);
     expect(hours).toBeLessThanOrEqual(24);
+
+    for (const bad of [{}, { minShare: 0 }, { minShare: 7 }, { minShare: "3" }]) {
+      const res = await post("/api/live", bad);
+      expect([res.status, res.body.error], JSON.stringify(bad)).toEqual([400, "invalid_settings"]);
+    }
   });
 
-  test("full flow: progress is relayed, both finish, both see the comparison", async () => {
-    const { code } = await createSession();
+  test("full flow: progress is relayed, both finish, both see each other's ratings", async () => {
+    const { code } = await createSession(2);
     const a = await connect(code);
     const first = await a.next("state");
-    expect(first).toMatchObject({ seat: 0, me: { answered: 0, done: false }, partner: null });
+    expect(first).toMatchObject({ seat: 0, minShare: 2, me: { answered: 0, done: false }, partner: null });
 
+    // Whoever joins sees the session's sharing minimum before answering.
     const b = await connect(code);
-    expect(await b.next("state")).toMatchObject({ seat: 1, partner: { connected: true } });
+    expect(await b.next("state")).toMatchObject({ seat: 1, minShare: 2, partner: { connected: true } });
     await until(a, (s) => s.partner?.connected);
 
     a.send({ type: "progress", answered: 10, total: 136 });
@@ -86,60 +93,44 @@ describe("live sessions", () => {
     });
 
     // Results before both finish are refused.
-    a.send({ type: "results", threshold: 3 });
+    a.send({ type: "results" });
     expect((await a.next("error")).error).toBe("not_ready");
 
-    a.send({ type: "finish", minShare: 2, ratings: { sexo_banho: 5, rapidinha: 6, aftercare: { give: 5, receive: 1 } } });
+    a.send({ type: "finish", ratings: { sexo_banho: 5, rapidinha: 6, aftercare: { give: 5, receive: 1 } } });
     await until(b, (s) => s.partner.done);
-    b.send({ type: "finish", minShare: 2, ratings: { sexo_banho: 4, rapidinha: 2, aftercare: { give: 1, receive: 6 } } });
+    b.send({ type: "finish", ratings: { sexo_banho: 4, rapidinha: 2, aftercare: { give: 1, receive: -1 } } });
     await until(a, (s) => s.partner.done && s.me.done);
 
-    a.send({ type: "results", threshold: 3 });
-    expect(await a.next("results")).toEqual({
-      type: "results",
-      threshold: 3,
-      matches: [{ id: "aftercare", directions: ["give"] }, { id: "sexo_banho" }],
-      maybe: [{ id: "rapidinha" }],
-      notApplicable: [],
-      partnerRatedAllHigh: false,
-    });
+    const ratingsA = { minShare: 2, ratings: { sexo_banho: 5, rapidinha: 6, aftercare: [5, 0] } };
+    const ratingsB = { minShare: 2, ratings: { sexo_banho: 4, rapidinha: 2, aftercare: [0, -1] } };
+    a.send({ type: "results" });
+    expect(await a.next("results")).toEqual({ type: "results", mine: ratingsA, partner: ratingsB });
 
     // The partner sees the same thing from their side.
-    b.send({ type: "results", threshold: 3 });
-    expect((await b.next("results")).matches).toEqual([{ id: "aftercare", directions: ["receive"] }, { id: "sexo_banho" }]);
-
-    // Any level can be asked for, with no credits involved.
-    b.send({ type: "results", threshold: 5 });
-    expect(await b.next("results")).toMatchObject({
-      threshold: 5,
-      matches: [{ id: "aftercare", directions: ["receive"] }],
-      maybe: [{ id: "rapidinha" }, { id: "sexo_banho" }],
-      notApplicable: [],
-    });
+    b.send({ type: "results" });
+    expect(await b.next("results")).toEqual({ type: "results", mine: ratingsB, partner: ratingsA });
 
     // Answers can't change once both have finished.
     a.send({ type: "unfinish" });
     expect((await a.next("error")).error).toBe("locked");
   });
 
-  test("\"doesn't apply\" is shown to both, from each side", async () => {
-    const { code } = await createSession();
+  test("the creator's sharing minimum applies to both, whatever they send", async () => {
+    const { code } = await createSession(5);
     const a = await connect(code);
     const b = await connect(code);
-    a.send({ type: "finish", minShare: 6, ratings: { oral_penis: { give: 6, receive: -1 } } });
+    a.send({ type: "finish", minShare: 1, ratings: { sexo_banho: 4 } });
+    expect((await a.next("error")).error).toBe("nothing_shared");
+    a.send({ type: "finish", minShare: 1, ratings: { sexo_banho: 4, rapidinha: 5, oral_penis: { give: 6, receive: -1 } } });
     await until(b, (s) => s.partner.done);
-    b.send({ type: "finish", minShare: 3, ratings: { oral_penis: { give: 5, receive: 5 } } });
+    b.send({ type: "finish", ratings: { sexo_banho: 6, rapidinha: 1 } });
     await until(a, (s) => s.partner?.done && s.me.done);
 
-    a.send({ type: "results", threshold: 4 });
-    expect(await a.next("results")).toMatchObject({
-      matches: [{ id: "oral_penis", directions: ["give"] }],
-      notApplicable: [{ id: "oral_penis", directions: ["receive"], by: "me" }],
-    });
-    b.send({ type: "results", threshold: 4 });
-    expect(await b.next("results")).toMatchObject({
-      matches: [{ id: "oral_penis", directions: ["receive"] }],
-      notApplicable: [{ id: "oral_penis", directions: ["give"], by: "partner" }],
+    a.send({ type: "results" });
+    expect(await a.next("results")).toEqual({
+      type: "results",
+      mine: { minShare: 5, ratings: { rapidinha: 5, oral_penis: [6, -1] } },
+      partner: { minShare: 5, ratings: { sexo_banho: 6 } },
     });
   });
 
@@ -174,7 +165,7 @@ describe("live sessions", () => {
     const { code } = await createSession();
     const a = await connect(code);
     const b = await connect(code);
-    a.send({ type: "finish", minShare: 3, ratings: { sexo_banho: 5 } });
+    a.send({ type: "finish", ratings: { sexo_banho: 5 } });
     await until(b, (s) => s.partner.done);
     a.send({ type: "unfinish" });
     await until(b, (s) => !s.partner.done);
@@ -182,11 +173,9 @@ describe("live sessions", () => {
   });
 
   test("finishing validates the answers", async () => {
-    const { code } = await createSession();
+    const { code } = await createSession(5);
     const a = await connect(code);
-    a.send({ type: "finish", minShare: 9, ratings: { sexo_banho: 5 } });
-    expect((await a.next("error")).error).toBe("invalid_settings");
-    a.send({ type: "finish", minShare: 5, ratings: { sexo_banho: 4 } });
+    a.send({ type: "finish", ratings: { sexo_banho: 4, unknown: 6 } });
     expect((await a.next("error")).error).toBe("nothing_shared");
     a.send({ type: "progress", answered: 5, total: 2 });
     expect((await a.next("error")).error).toBe("bad_format");
@@ -198,7 +187,7 @@ describe("live sessions", () => {
     const { code } = await createSession();
     const a = await connect(code);
     const b = await connect(code);
-    a.send({ type: "finish", minShare: 2, ratings: { sexo_banho: 5 } });
+    a.send({ type: "finish", ratings: { sexo_banho: 5 } });
     await until(b, (s) => s.partner.done);
 
     const stub = env.LIVE.get(env.LIVE.idFromName(await liveName(env.CODE_SECRET, code)));
@@ -240,7 +229,7 @@ describe("live sessions", () => {
   test("session codes don't work as share codes and vice versa", async () => {
     const { code } = await createSession();
     const share = (await post("/api/codes", { ratings: { sexo_banho: 5 }, minShare: 2, expiryDays: 1, maxUses: 1 })).body;
-    expect((await post("/api/compare", { myCode: code, partnerCode: share.code, threshold: 3 })).body.error).toBe("invalid_code");
+    expect((await post("/api/compare", { myCode: code, partnerCode: share.code })).body.error).toBe("invalid_code");
     expect((await (await connect(share.code)).next("error")).error).toBe("invalid_session");
     expect((await listDurableObjectIds(env.LIVE)).length).toBeGreaterThan(0);
   });

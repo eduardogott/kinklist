@@ -29,7 +29,7 @@
 
     <h2>What we keep on the server</h2>
     <p>There are two ways to use the site, and each keeps the following.</p>
-    <p><strong>Live session.</strong> While the session exists, we keep how many items each person has answered (to show the other their progress) and, once each person finishes, the ratings that reach the sharing minimum they chose, together with that minimum. We also keep a signature of a random identifier created by your browser, to recognize your place in the session if the connection drops.</p>
+    <p><strong>Live session.</strong> While the session exists, we keep how many items each person has answered (to show the other their progress) and, once each person finishes, the ratings that reach the session's sharing minimum, together with that minimum. The minimum is chosen by whoever creates the session, applies to both people and is shown to whoever joins before they answer. We also keep a signature of a random identifier created by your browser, to recognize your place in the session if the connection drops.</p>
     <p><strong>Share code.</strong> When you get a code, we keep:</p>
     <ul>
       <li>The ratings you gave that reach the sharing minimum you chose, together with that minimum. Ratings below the minimum and skipped items are not sent. Items marked "Doesn't apply" are always sent, so the other person can see them.</li>
@@ -47,9 +47,9 @@
     </ul>
 
     <h2>What the other person sees</h2>
-    <p>For a comparison, the server opens the answers for a moment, works out the result and shows the items you both rated at the chosen level or higher (respecting each person's minimum) and, in a "Maybe" section, the items where one of you reached the level and the other rated it lower, but still within what they chose to share. Exact ratings are never shown. Items only one person shared don't appear.</p>
-    <p>In a live session, both people see the result and can change the level freely. With share codes, each comparison uses one use of each code.</p>
-    <p><strong>Heads-up:</strong> the other person could rate everything at the maximum. Then the result shows them every item you shared, and by comparing at different levels they can work out your ratings. Only do this with people you trust, choose a sharing minimum you're comfortable with and, with share codes, keep the number of uses low. Before sending, you see the exact list of what can show up. And if the other person rated almost the whole list 5 or 6, the result warns you.</p>
+    <p>For a comparison, the server opens the answers for a moment and returns the ratings each person shared. The result shows the whole list, by category, with each person's rating on each item. Ratings below the sharing minimum, and skipped items, are blank; "Doesn't apply" shows in place of a rating.</p>
+    <p>In a live session, both people see the result. With share codes, each comparison uses one use of each code.</p>
+    <p><strong>Heads-up:</strong> whoever compares with you sees your rating on every item you shared. Only do this with people you trust, choose a sharing minimum you're comfortable with and, with share codes, keep the number of uses low. Before sending, you see the exact list of what the other person will see.</p>
 
     <h2>How long</h2>
     <p>Live sessions are deleted entirely 24 hours after they're created, or sooner, when either person ends the session.</p>

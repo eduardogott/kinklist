@@ -84,9 +84,16 @@
         <p class="notice" data-ref="live-notice" role="status" hidden></p>
         <p data-i18n="live.intro"></p>
         <ol class="steps" data-ref="live-steps"></ol>
-        <div class="actions">
-          <button type="button" class="btn primary" data-action="create-live" data-ref="create-live" data-i18n="live.create"></button>
-        </div>
+        <form data-ref="live-create-form" novalidate>
+          <fieldset>
+            <legend data-i18n="live.levelLegend"></legend>
+            <p class="hint" data-i18n="live.levelHint"></p>
+            <div class="choices" data-ref="live-min-share"></div>
+          </fieldset>
+          <div class="actions">
+            <button type="button" class="btn primary" data-action="create-live" data-ref="create-live" data-i18n="live.create"></button>
+          </div>
+        </form>
 
         <form data-ref="join-form" class="join" novalidate>
           <label class="field">
@@ -99,6 +106,7 @@
       </div>
 
       <div data-ref="live-active" hidden>
+        <p class="notice" data-ref="live-level" hidden></p>
         <p class="muted" data-i18n="live.codeHint"></p>
         <div class="code-box">
           <output class="code" data-ref="live-code"></output>
@@ -235,7 +243,7 @@
       <form data-ref="finish-form" novalidate>
         <fieldset>
           <legend data-i18n="share.legend"></legend>
-          <div class="choices" data-ref="finish-min-share"></div>
+          <p data-ref="finish-level"></p>
           <p class="hint" data-ref="finish-share-count"></p>
           <details class="panel preview" data-ref="finish-preview-wrap">
             <summary data-ref="finish-preview-title"></summary>
@@ -298,11 +306,6 @@
           <span data-i18n="compare.partner"></span>
           <input name="partnerCode" class="code-input" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" required>
         </label>
-        <label class="field">
-          <span data-i18n="compare.level"></span>
-          <select name="threshold" data-ref="threshold"></select>
-          <span class="hint" data-i18n="compare.levelHint"></span>
-        </label>
         <p class="hint" data-i18n="compare.usesHint"></p>
         <p class="error" data-ref="compare-error" role="alert" hidden></p>
         <div class="actions">
@@ -312,34 +315,13 @@
     </section>
 
     <section data-view="results" class="view" hidden>
-      <h1 tabindex="-1" data-ref="results-title"></h1>
+      <h1 tabindex="-1" data-i18n="results.title"></h1>
       <p class="muted" data-ref="results-meta"></p>
-      <div class="warning" role="note" data-ref="all-high-warning" hidden>
-        <p class="warning-title" data-i18n="results.allHighTitle"></p>
-        <p data-i18n="results.allHighText"></p>
-      </div>
-      <label class="field inline" data-ref="results-level-wrap" hidden>
-        <span data-i18n="results.level"></span>
-        <select data-ref="results-level"></select>
-      </label>
       <div data-ref="results-list"></div>
-
-      <section class="maybe" data-ref="maybe-wrap" hidden>
-        <h2 data-i18n="results.maybeTitle"></h2>
-        <p class="muted" data-i18n="results.maybeText"></p>
-        <div data-ref="maybe-list"></div>
-      </section>
-
-      <section class="maybe" data-ref="na-wrap" hidden>
-        <h2 data-i18n="results.naTitle"></h2>
-        <p class="muted" data-i18n="results.naText"></p>
-        <div data-ref="na-list"></div>
-      </section>
 
       <p class="muted small" data-i18n="results.notSaved"></p>
       <div class="actions">
         <button type="button" class="btn" data-action="copy-results" data-ref="copy-results" data-i18n="results.copy"></button>
-        <button type="button" class="btn" data-action="compare-again" data-ref="compare-again" data-i18n="results.again"></button>
         <a class="btn" href="#/ao-vivo" data-ref="back-to-live" data-i18n="results.backToLive" hidden></a>
         <a class="btn" href="#/enviar" data-ref="make-code" data-i18n="results.makeCode" hidden></a>
         <a class="btn ghost" href="#/" data-i18n="common.home"></a>

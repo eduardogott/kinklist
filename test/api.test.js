@@ -78,39 +78,33 @@ describe("request checks", () => {
 });
 
 describe("POST /api/compare", () => {
-  test("returns ids of matches and maybes, and uses one credit from each code", async () => {
-    const a = (await createCode({ sexo_banho: 5, rapidinha: 6, aftercare: { give: 5, receive: 2 } })).body;
-    const b = (await createCode({ sexo_banho: 4, rapidinha: 2, aftercare: { give: 2, receive: 5 } })).body;
+  test("returns both people's shared ratings, and uses one credit from each code", async () => {
+    const a = (await createCode({ sexo_banho: 5, rapidinha: 6, aftercare: { give: 5, receive: 1 } })).body;
+    const b = (await createCode({ sexo_banho: 4, rapidinha: 2, aftercare: { give: 2, receive: -1 } })).body;
 
-    const { status, body } = await post("/api/compare", { myCode: a.code, partnerCode: b.code, threshold: 3 });
+    const { status, body } = await post("/api/compare", { myCode: a.code, partnerCode: b.code });
     expect(status).toBe(200);
     expect(body).toEqual({
-      threshold: 3,
-      matches: [{ id: "aftercare", directions: ["give"] }, { id: "sexo_banho" }],
-      maybe: [{ id: "rapidinha" }],
-      notApplicable: [],
-      partnerRatedAllHigh: false,
+      mine: { minShare: 2, ratings: { sexo_banho: 5, rapidinha: 6, aftercare: [5, 0] } },
+      partner: { minShare: 2, ratings: { sexo_banho: 4, rapidinha: 2, aftercare: [2, -1] } },
     });
-    expect(JSON.stringify(body)).not.toMatch(/Massagem|Banho/); // no labels from the server
+    expect(JSON.stringify(body)).not.toMatch(/Banho|Rapidinha/); // no labels from the server
     expect(await usesLeft()).toEqual([2, 2]);
   });
 
-  test("warns when the partner rated nearly everything high", async () => {
-    const all = Object.fromEntries(list.items.map((item) => [item.id, item.hasRoles ? { give: 6, receive: 6 } : 6]));
-    const honest = (await createCode({ sexo_banho: 5, rapidinha: 4 })).body;
-    const prober = (await createCode(all, { maxUses: 2 })).body;
-
-    const victimView = await post("/api/compare", { myCode: honest.code, partnerCode: prober.code, threshold: 4 });
-    expect(victimView.body.partnerRatedAllHigh).toBe(true);
-    expect(victimView.body.matches).toEqual([{ id: "rapidinha" }, { id: "sexo_banho" }]);
-
-    const proberView = await post("/api/compare", { myCode: prober.code, partnerCode: honest.code, threshold: 4 });
-    expect(proberView.body.partnerRatedAllHigh).toBe(false);
+  test("each person's minimum only hides their own lower ratings", async () => {
+    const a = (await createCode({ sexo_banho: 3, rapidinha: 5 }, { minShare: 4 })).body;
+    const b = (await createCode({ sexo_banho: 1, rapidinha: 2 }, { minShare: 1 })).body;
+    const { body } = await post("/api/compare", { myCode: a.code, partnerCode: b.code });
+    expect(body).toEqual({
+      mine: { minShare: 4, ratings: { rapidinha: 5 } },
+      partner: { minShare: 1, ratings: { sexo_banho: 1, rapidinha: 2 } },
+    });
   });
 
   test("a wrong partner code doesn't use up your own", async () => {
     const a = (await createCode({ sexo_banho: 5 })).body;
-    const { status, body } = await post("/api/compare", { myCode: a.code, partnerCode: "ZZZZZZZZ", threshold: 3 });
+    const { status, body } = await post("/api/compare", { myCode: a.code, partnerCode: "ZZZZZZZZ" });
     expect(status).toBe(404);
     expect(body.error).toBe("invalid_code");
     expect(await usesLeft()).toEqual([3]);
@@ -119,12 +113,12 @@ describe("POST /api/compare", () => {
   test("codes are deleted when their last use is spent, then look like any invalid code", async () => {
     const a = (await createCode({ sexo_banho: 5 }, { maxUses: 1 })).body;
     const b = (await createCode({ sexo_banho: 5 })).body;
-    expect((await post("/api/compare", { myCode: a.code, partnerCode: b.code, threshold: 3 })).status).toBe(200);
+    expect((await post("/api/compare", { myCode: a.code, partnerCode: b.code })).status).toBe(200);
 
     // The deletion runs in waitUntil; give it a moment.
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(await countRows()).toBe(1);
-    const again = await post("/api/compare", { myCode: a.code, partnerCode: b.code, threshold: 3 });
+    const again = await post("/api/compare", { myCode: a.code, partnerCode: b.code });
     expect(again.body.error).toBe("invalid_code");
     expect(await usesLeft()).toEqual([2]);
   });
@@ -133,7 +127,7 @@ describe("POST /api/compare", () => {
     const a = (await createCode({ sexo_banho: 5 })).body;
     const b = (await createCode({ sexo_banho: 5 })).body;
     await env.DB.prepare("UPDATE codes SET expires_at = 1").run();
-    expect((await post("/api/compare", { myCode: a.code, partnerCode: b.code, threshold: 3 })).body.error).toBe("invalid_code");
+    expect((await post("/api/compare", { myCode: a.code, partnerCode: b.code })).body.error).toBe("invalid_code");
 
     const ctx = createExecutionContext();
     await worker.scheduled(createScheduledController(), env, ctx);
@@ -141,11 +135,10 @@ describe("POST /api/compare", () => {
     expect(await countRows()).toBe(0);
   });
 
-  test("validates the level and the codes", async () => {
+  test("validates the codes", async () => {
     const a = (await createCode({ sexo_banho: 5 })).body;
-    expect((await post("/api/compare", { myCode: a.code, partnerCode: a.code, threshold: 1 })).body.error).toBe("invalid_level");
-    expect((await post("/api/compare", { myCode: a.code, partnerCode: a.code, threshold: 3 })).body.error).toBe("same_code");
-    expect((await post("/api/compare", { myCode: "bad", partnerCode: a.code, threshold: 3 })).body.error).toBe("invalid_code");
+    expect((await post("/api/compare", { myCode: a.code, partnerCode: a.code })).body.error).toBe("same_code");
+    expect((await post("/api/compare", { myCode: "bad", partnerCode: a.code })).body.error).toBe("invalid_code");
   });
 });
 

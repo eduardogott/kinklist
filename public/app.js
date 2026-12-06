@@ -2,7 +2,7 @@ import { LANGUAGES, DEFAULT_LANGUAGE, findLanguage, translateList, translator } 
 import defaultMessages from "./i18n/pt-BR.js";
 import { LiveClient } from "./live-client.js";
 import { formatCode, formatKey, generateToken, normalizeCode, normalizeDeleteKey } from "./shared/codes.js";
-import { DEFAULT_LEVEL, DEFAULT_MIN_SHARE, LEVELS, NOT_APPLICABLE, SCALE_MAX, SHARE_LEVELS, SIDES, commonsImage, sanitizeRatings } from "./shared/match.js";
+import { DEFAULT_MIN_SHARE, NOT_APPLICABLE, SCALE_MAX, SHARE_LEVELS, SIDES, commonsImage, sanitizeRatings } from "./shared/match.js";
 
 const SKIPPED = 0;
 const REJECTED = 1; // "Nunca faria", used by "none of this appeals to me"
@@ -46,8 +46,7 @@ const state = {
   lastCode: null,
   codes: { mine: "", partner: savedPartner },
   partnerFromLink: Boolean(savedPartner),
-  threshold: DEFAULT_LEVEL,
-  results: null, // { source: "code" | "live", threshold, matches, maybe }
+  results: null, // { source: "code" | "live", mine, partner }, each { minShare, ratings }
   // { code, token, client, info (last "state" message), status, pendingFinish, wantResults }
   live: null,
   liveNotice: null,
@@ -127,18 +126,13 @@ function applyStatic() {
   $("legend-list").replaceChildren(...scale.slice(1).map((label, i) =>
     h("li", { "data-value": i + 1 }, h("span", { class: "dot" }, String(i + 1)), label)));
 
-  for (const ref of ["min-share", "finish-min-share"]) {
+  for (const ref of ["min-share", "live-min-share"]) {
     const box = $(ref);
     const checked = Number(box.querySelector("input:checked")?.value) || DEFAULT_MIN_SHARE;
     box.replaceChildren(...SHARE_LEVELS.map((n) => h("label", { class: "choice" },
       h("input", { type: "radio", name: "minShare", value: n, checked: n === checked }),
-      h("span", {}, h("strong", {}, t("share.choice", n)), h("small", {}, `${n} = ${scale[n]}`)),
+      h("span", {}, h("strong", {}, t(ref === "live-min-share" ? "live.choice" : "share.choice", n)), h("small", {}, `${n} = ${scale[n]}`)),
     )));
-  }
-
-  for (const ref of ["threshold", "results-level"]) {
-    $(ref).replaceChildren(...LEVELS.map((n) =>
-      h("option", { value: n, selected: n === state.threshold }, t("compare.levelOption", n, scale[n]))));
   }
 }
 
@@ -616,20 +610,18 @@ function answeredSummary() {
 
 function renderSubmit() {
   $("submit-summary").textContent = answeredSummary();
-  updateShareCount("submit-form", "min-share-count", "submit-preview");
+  updateShareCount(Number($("submit-form").elements.minShare.value), "min-share-count", "submit-preview");
   showError("submit-error", null);
 }
 
-function updateShareCount(formRef, outputRef, previewRef) {
-  const minShare = Number($(formRef).elements.minShare.value);
+function updateShareCount(minShare, outputRef, previewRef) {
   const rated = countRated();
   $(outputRef).textContent = rated === 0 ? "" : t("share.count", countRated(minShare), rated);
   renderSharePreview(previewRef, minShare);
 }
 
 // Lists exactly what would be sent at this minimum, grouped like the test,
-// with the person's own ratings (they never leave this screen as numbers
-// the other person can see).
+// with the ratings the other person will see.
 function renderSharePreview(ref, minShare) {
   const shared = sharedRatings(minShare);
   const groups = state.categories
@@ -662,7 +654,7 @@ function renderSharePreview(ref, minShare) {
 
 function onSubmitFormChange(event) {
   const form = event.currentTarget;
-  if (event.target.name === "minShare") updateShareCount("submit-form", "min-share-count", "submit-preview");
+  if (event.target.name === "minShare") updateShareCount(Number(event.target.value), "min-share-count", "submit-preview");
   if (event.target.name === "unlimited") form.elements.maxUses.disabled = event.target.checked;
 }
 
@@ -717,7 +709,6 @@ function renderCompare() {
   const form = $("compare-form");
   form.elements.myCode.value = state.codes.mine;
   form.elements.partnerCode.value = state.codes.partner;
-  form.elements.threshold.value = String(state.threshold);
   $("link-hint").hidden = !(state.partnerFromLink && !normalizeCode(state.codes.mine));
   showError("compare-error", null);
 }
@@ -726,7 +717,6 @@ async function onCompare(event) {
   event.preventDefault();
   const form = event.currentTarget;
   state.codes = { mine: form.elements.myCode.value, partner: form.elements.partnerCode.value };
-  state.threshold = Number(form.elements.threshold.value);
   const mine = normalizeCode(state.codes.mine);
   const partner = normalizeCode(state.codes.partner);
 
@@ -736,7 +726,7 @@ async function onCompare(event) {
   showError("compare-error", null);
   setBusy(form, true);
   try {
-    const result = await api("/api/compare", { myCode: mine, partnerCode: partner, threshold: state.threshold });
+    const result = await api("/api/compare", { myCode: mine, partnerCode: partner });
     state.results = { source: "code", ...result };
     go("resultado");
   } catch (err) {
@@ -748,90 +738,70 @@ async function onCompare(event) {
 
 // ---------- results ----------
 
-function directionText(direction, roles) {
-  const [you, partner] = direction === "give" ? [roles.give, roles.receive] : [roles.receive, roles.give];
-  return t("results.direction", you, partner);
+const ratingOf = (ratings, item, side) => {
+  const value = ratings[item.id];
+  if (value === undefined) return 0;
+  return item.hasRoles ? (Array.isArray(value) ? value[SIDES.indexOf(side)] : 0) : (Array.isArray(value) ? 0 : value);
+};
+
+// Every item of the list, by category, with each person's shared rating for
+// each side ("" for single items). 0 = not shared (or not answered).
+function resultRows() {
+  const { mine, partner } = state.results;
+  return state.categories.map((category) => ({
+    name: category.name,
+    items: category.items.map((item) => ({
+      item,
+      sides: sidesOf(item).map((side) => ({
+        label: side ? rolesOf(item)[side] : "",
+        mine: ratingOf(mine.ratings, item, side),
+        partner: ratingOf(partner.ratings, item, side),
+      })),
+    })),
+  }));
 }
 
-// Groups result entries ({ id, directions?, by? }) by category, in list order.
-// An id can appear twice in "doesn't apply" (once per person).
-// Ids missing from this browser's list (an older or newer version) are skipped.
-function groupResults(entries = []) {
-  const byId = new Map();
-  for (const entry of entries) byId.set(entry.id, [...(byId.get(entry.id) || []), entry]);
-  return state.categories
-    .map((category) => ({
-      name: category.name,
-      items: category.items.filter((item) => byId.has(item.id)).flatMap((item) =>
-        byId.get(item.id).map((entry) => ({ item, directions: entry.directions || [], by: entry.by }))),
-    }))
-    .filter((group) => group.items.length);
-}
+const ratingText = (v) => (v === NOT_APPLICABLE ? t("test.notApplicable") : v ? String(v) : t("results.notShared"));
 
-const naText = (by) => (by === "me" ? t("results.naMe") : t("results.naPartner"));
-
-function resultGroups(groups) {
-  return groups.map((group) => h("section", { class: "result-group" },
-    h("h2", {}, group.name),
-    h("ul", {}, ...group.items.map(({ item, directions, by }) => h("li", {},
-      h("span", { class: "result-label" }, item.label),
-      item.description ? h("span", { class: "result-desc" }, item.description) : "",
-      ...directions.map((dir) => h("span", { class: "badge" }, directionText(dir, rolesOf(item)))),
-      by ? h("span", { class: "badge na-badge" }, naText(by)) : "",
-    ))),
-  ));
+function stars(v) {
+  if (v === NOT_APPLICABLE) return h("span", { class: "stars na" }, t("test.notApplicable"));
+  if (!v) return h("span", { class: "stars none", title: t("results.notShared") }, "—");
+  return h("span", { class: "stars", title: `${v}: ${t("scale")[v]}`, "aria-label": t("results.starsLabel", v) },
+    h("span", { "aria-hidden": "true" }, "★".repeat(v)),
+    h("span", { class: "off", "aria-hidden": "true" }, "★".repeat(SCALE_MAX - v)));
 }
 
 function renderResults() {
-  const { threshold, source } = state.results;
-  const matches = groupResults(state.results.matches);
-  const maybe = groupResults(state.results.maybe || []);
-  const total = matches.reduce((n, g) => n + g.items.length, 0);
+  const { mine, partner, source } = state.results;
   const isLive = source === "live";
-
-  $("results-title").textContent = t("results.title", total);
-  $("results-meta").textContent = t("results.meta", threshold, t("scale")[threshold]);
-  $("results-level-wrap").hidden = !isLive;
-  $("all-high-warning").hidden = !state.results.partnerRatedAllHigh;
-  $("results-level").value = String(threshold);
-  $("results-list").replaceChildren(...(total === 0 ? [h("p", { class: "empty" }, t("results.empty"))] : resultGroups(matches)));
-  $("maybe-wrap").hidden = maybe.length === 0;
-  $("maybe-list").replaceChildren(...resultGroups(maybe));
-  const notApplicable = groupResults(state.results.notApplicable);
-  $("na-wrap").hidden = notApplicable.length === 0;
-  $("na-list").replaceChildren(...resultGroups(notApplicable));
-
-  $("copy-results").hidden = total === 0 && maybe.length === 0;
-  $("compare-again").hidden = isLive;
+  const scale = t("scale");
+  $("results-meta").textContent = t("results.meta", mine.minShare, scale[mine.minShare], partner.minShare, scale[partner.minShare]);
+  $("results-list").replaceChildren(...resultRows().map((group) => h("section", { class: "result-group" },
+    h("h2", {}, group.name),
+    h("div", { class: "result-head", "aria-hidden": "true" }, h("span", {}), h("span", {}, t("live.you")), h("span", {}, t("live.partner"))),
+    h("ul", {}, ...group.items.map(({ item, sides }) => h("li", {},
+      h("span", { class: "result-label" }, item.label),
+      ...sides.map((side) => h("div", { class: "result-row" },
+        h("span", { class: "result-side" }, side.label),
+        h("span", { class: "result-cell" }, h("span", { class: "who" }, t("live.you")), stars(side.mine)),
+        h("span", { class: "result-cell" }, h("span", { class: "who" }, t("live.partner")), stars(side.partner)),
+      )),
+    ))),
+  )));
   $("back-to-live").hidden = !(isLive && state.live);
   $("make-code").hidden = !isLive;
 }
 
 function resultsText() {
-  const { threshold } = state.results;
-  const matches = groupResults(state.results.matches);
-  const maybe = groupResults(state.results.maybe || []);
-  const total = matches.reduce((n, g) => n + g.items.length, 0);
-  const lines = [t("results.textHeader", total, threshold)];
-  const addGroups = (groups) => {
-    for (const group of groups) {
-      lines.push("", group.name);
-      for (const { item, directions, by } of group.items) {
-        const notes = directions.map((dir) => directionText(dir, rolesOf(item)));
-        if (by) notes.push(naText(by));
-        lines.push(`• ${item.label}${notes.length ? ` (${notes.join("; ")})` : ""}`);
+  const lines = [t("results.textHeader")];
+  for (const group of resultRows()) {
+    lines.push("", group.name);
+    for (const { item, sides } of group.items) {
+      for (const side of sides) {
+        const name = side.label ? `${item.label} (${side.label})` : item.label;
+        lines.push(`• ${name}: ${t("live.you")} ${ratingText(side.mine)} · ${t("live.partner")} ${ratingText(side.partner)}`);
       }
     }
-  };
-  addGroups(matches);
-  if (maybe.length) {
-    lines.push("", `— ${t("results.textMaybe")} —`);
-    addGroups(maybe);
-  }
-  const notApplicable = groupResults(state.results.notApplicable);
-  if (notApplicable.length) {
-    lines.push("", `— ${t("results.naTitle")} —`);
-    addGroups(notApplicable);
   }
   return lines.join("\n");
 }
@@ -903,8 +873,7 @@ function onLiveState(live, info) {
 
 function onLiveResults(live, msg) {
   if (state.live !== live) return;
-  state.results = { source: "live", ...msg };
-  state.threshold = msg.threshold;
+  state.results = { source: "live", mine: msg.mine, partner: msg.partner };
   if (live.wantResults) {
     live.wantResults = false;
     go("resultado");
@@ -927,11 +896,11 @@ function onLiveError(live, code) {
   showError("live-error", message);
 }
 
-function requestLiveResults(threshold = state.threshold) {
+function requestLiveResults() {
   const live = state.live;
   if (!live) return;
   live.wantResults = currentPath() !== "resultado";
-  if (!live.client.send({ type: "results", threshold })) {
+  if (!live.client.send({ type: "results" })) {
     live.wantResults = false;
     showError("live-error", t("finish.notConnected"));
   }
@@ -948,6 +917,10 @@ function renderLiveParts() {
   if (visible("test")) renderLiveBanner();
   if (visible("home")) renderHome();
   if (visible("results") && state.results) renderResults();
+  if (visible("finish")) {
+    $("finish-level").textContent = liveLevelText();
+    updateShareCount(liveMinShare(), "finish-share-count", "finish-preview");
+  }
 }
 
 function progressText(person) {
@@ -973,6 +946,8 @@ function renderLive() {
   showError("live-start-error", null);
 
   $("live-code").textContent = formatCode(live.code);
+  $("live-level").textContent = liveLevelText();
+  $("live-level").hidden = !live.info?.minShare;
   $("share-live").hidden = typeof navigator.share !== "function";
 
   const local = totals();
@@ -1009,16 +984,25 @@ function renderLiveBanner() {
   banner.textContent = partner ? t("live.banner", progressText(partner)) : t("live.bannerWaiting");
 }
 
+// The session's sharing minimum, set by whoever created it. Sessions created
+// before it was set at creation have none: the default is used for them.
+const liveMinShare = () => state.live?.info?.minShare ?? DEFAULT_MIN_SHARE;
+const liveLevelText = () => {
+  const n = state.live?.info?.minShare;
+  return n ? t("live.level", n, t("scale")[n]) : "";
+};
+
 function renderFinish() {
   $("finish-summary").textContent = answeredSummary();
-  updateShareCount("finish-form", "finish-share-count", "finish-preview");
+  $("finish-level").textContent = liveLevelText();
+  updateShareCount(liveMinShare(), "finish-share-count", "finish-preview");
   showError("finish-error", null);
 }
 
 function onFinish(event) {
   event.preventDefault();
   const form = event.currentTarget;
-  const minShare = Number(form.elements.minShare.value);
+  const minShare = liveMinShare();
   const ratings = sharedRatings(minShare);
   if (Object.keys(ratings).length === 0) return showError("finish-error", t("errors.nothing_shared"));
   const live = state.live;
@@ -1175,13 +1159,13 @@ const actions = {
     go("comparar");
   },
   "copy-results"(button) { copyText(resultsText(), button); },
-  "compare-again"() { go("comparar"); },
 
   async "create-live"(button) {
     showError("live-start-error", null);
     button.disabled = true;
     try {
-      const { code } = await api("/api/live", {});
+      const minShare = Number($("live-create-form").elements.minShare.value);
+      const { code } = await api("/api/live", { minShare });
       startLive(code, generateToken());
       renderLive();
     } catch (err) {
@@ -1221,16 +1205,11 @@ document.addEventListener("click", (event) => {
 $("test-items").addEventListener("click", onRate);
 $("submit-form").addEventListener("change", onSubmitFormChange);
 $("submit-form").addEventListener("submit", onSubmit);
-$("finish-form").addEventListener("change", () => updateShareCount("finish-form", "finish-share-count", "finish-preview"));
 $("finish-form").addEventListener("submit", onFinish);
 $("join-form").addEventListener("submit", onJoin);
 $("compare-form").addEventListener("submit", onCompare);
 $("delete-form").addEventListener("submit", onDelete);
 $("safety-dialog").addEventListener("close", onSafetyClose);
-$("results-level").addEventListener("change", (event) => {
-  state.threshold = Number(event.target.value);
-  requestLiveResults(state.threshold);
-});
 $("language").addEventListener("change", async (event) => {
   await setLanguage(event.target.value);
   rerender();

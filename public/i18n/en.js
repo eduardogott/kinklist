@@ -60,9 +60,9 @@ export default {
       "No sign-up, name, email or login.",
       "Answers below the minimum you choose, and skipped items, never leave your device.",
       "What is sent is stored encrypted, with a key that depends on the code. The code itself is not stored.",
-      "Results show only the items you have in common, never the ratings.",
+      "The result lists the ratings each of you shared. Anything below the minimum shows up blank.",
       "Live sessions disappear within 24 hours, and either of you can delete them sooner. Codes expire within 30 days, and you can delete yours sooner with the deletion key.",
-      "<strong>Heads-up:</strong> someone comparing with you could rate everything at the maximum to find out what you marked. Only do this with people you trust.",
+      "<strong>Heads-up:</strong> whoever compares with you sees your rating on every item you shared. Only do this with people you trust.",
       "No ads, trackers or analytics.",
     ],
     privacyLink: "Full privacy policy",
@@ -72,7 +72,7 @@ export default {
 
   privacy: {
     warningTitle: "Before you share your code",
-    warningText: "Anyone with your code can find out what you answered. If they rate everything at the maximum and compare with your code, the result shows every item you shared. By comparing at different levels, they can even work out your ratings. Only send your code to people you trust, and keep the number of uses low (1 is enough for one comparison).",
+    warningText: "Whoever compares with your code sees your rating on every item you shared. Only send your code to people you trust, and keep the number of uses low (1 is enough for one comparison).",
   },
 
   live: {
@@ -81,9 +81,13 @@ export default {
     steps: [
       "One person creates the session and sends the code or link to the other.",
       "Each of you answers on your own device, in private.",
-      "When you've both finished, only the items that match are shown.",
+      "When you've both finished, the list shows each person's ratings, from the session's sharing minimum up.",
     ],
     create: "Create session",
+    choice: (n) => (n === 1 ? "Every rating, including 1" : `Only ratings of ${n}${n < 6 ? " or higher" : ""}`),
+    levelLegend: "What will be shared in this session",
+    levelHint: "It applies to both of you: whoever joins sees this level before answering. Ratings below it don't show up in the result.",
+    level: (n, label) => (n === 1 ? "In this session, both people share every rating, including 1." : `In this session, both people only share ratings of ${n}${n < 6 ? " or higher" : ""} (${label}). Lower ones are blank in the result.`),
     joinLabel: "Or join with the code you received",
     join: "Join",
     codeHint: "Send this code or the link to the other person. Only two people can join.",
@@ -122,7 +126,7 @@ export default {
     legend: "Scale and how to answer",
     legendRoles: "Some items have two sides, like <em>Dominate</em> and <em>Be dominated</em>. Rate each side.",
     legendSkip: "Tap a rating again to clear it. Use <strong>Skip</strong> to not answer: the item won't be shared.",
-    legendNotApplicable: "Use <strong>Doesn't apply</strong> when the item doesn't make sense for you, for example because of your body. It is always shared, so the other person understands, and counts as 1 in the comparison.",
+    legendNotApplicable: "Use <strong>Doesn't apply</strong> when the item doesn't make sense for you, for example because of your body. It is always shared, so the other person understands, and shows in the result in place of a rating.",
     legendTips: "Some items have an example picture under <strong>Show image</strong>. It comes from Wikimedia Commons and only loads when you tap the button.",
     showImage: "Show image",
     hideImage: "Hide image",
@@ -155,12 +159,12 @@ export default {
 
   share: {
     previewTitle: (n) => (n === 1 ? "See the item that can show up" : `See the ${n} items that can show up`),
-    previewHint: "This is what will be sent. The other person only sees items they also shared that reach the comparison level, never the ratings.",
+    previewHint: "This is what will be sent. The other person sees these ratings in the result.",
     previewEmpty: "Nothing reaches this minimum.",
     legend: "What can be shared",
     choice: (n) => (n === 1 ? "Share everything I rated, including 1" : `Only share what I rated ${n}${n < 6 ? " or higher" : ""}`),
     count: (shared, rated) =>
-      `With this minimum, ${shared} of your ${rated} rated answers can show up in a comparison. The rest, and skipped ones, never leave your device.`,
+      `With this minimum, ${shared} of your ${rated} rated answers show up with their rating in the result. The rest, and skipped ones, never leave your device.`,
   },
 
   submit: {
@@ -203,35 +207,22 @@ export default {
     linkHint: "The other person's code came from the link. Don't have yours yet? <a href=\"#/teste\">Take the test</a> first: their code stays saved in this tab.",
     mine: "Your code",
     partner: "The other person's code",
-    level: "Show items you both rated at least",
-    levelOption: (n, label) => `${n}: ${label}${n < 6 ? " or higher" : ""}`,
-    levelHint: "Each person's sharing minimum always applies, even if the chosen level is lower.",
     usesHint: "Each comparison uses 1 use of each code.",
     button: "Compare",
     badFormat: "Each code has 8 characters: letters and digits, without 0, O, 1, I or L.",
   },
 
   results: {
-    title: (n) => (n === 0 ? "No matches" : n === 1 ? "1 match" : `${n} matches`),
-    meta: (n, label) => `Items you both rated ${n} (${label}) or higher, respecting each person's sharing minimum.`,
-    level: "Level",
-    empty: "Nothing matched at this level. Try a lower level.",
-    allHighTitle: "Heads-up: the other person rated nearly everything high",
-    allHighText: "They gave 5 or 6 to almost every item on the list. It may be honest, but it's also how someone would find out everything you marked: whoever rates everything at the top sees every item you shared. If that doesn't sound like this person, be careful.",
-    naTitle: "Doesn't apply",
-    naText: "One of you marked that the item doesn't apply (for example, because of their body), and the other had rated it at the chosen level or higher.",
-    naMe: "Doesn't apply to you",
-    naPartner: "Doesn't apply to the other person",
-    maybeTitle: "Maybe",
-    maybeText: "One of you rated it at the chosen level or higher; the other rated it lower, but still chose to share it. A good thing to talk about.",
-    direction: (you, partner) => `You: ${you} · Partner: ${partner}`,
+    title: "Result",
+    meta: (mine, mineLabel, partner, partnerLabel) =>
+      `Ratings from 1 to 6 on each item. You shared from ${mine} (${mineLabel}) up; the other person, from ${partner} (${partnerLabel}) up. A dash is a rating below that minimum, or a skipped item.`,
+    notShared: "not shared",
+    starsLabel: (n) => `${n} of 6`,
     notSaved: "Results are not saved. They disappear when you leave this page.",
     copy: "Copy list",
-    again: "Compare at another level",
     backToLive: "Back to the session",
     makeCode: "Get a code with my answers",
-    textHeader: (n, level) => `KinkList: ${n} ${plural(n, "match", "matches")} (level ${level} or higher)`,
-    textMaybe: "Maybe",
+    textHeader: "KinkList: each person's ratings (1 to 6)",
   },
 
   delete: {
@@ -275,7 +266,6 @@ export default {
     rate_limited: "Too many attempts. Wait a minute and try again.",
     invalid_settings: "Invalid settings.",
     nothing_shared: "No answer reaches the chosen minimum. Answer more items or pick a lower minimum.",
-    invalid_level: "Invalid level.",
     invalid_code: "Invalid or expired code, or no uses left.",
     same_code: "Both codes are the same. Use your code and the other person's.",
     invalid_delete: "Invalid code or deletion key, or the code has already expired.",

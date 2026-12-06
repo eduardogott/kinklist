@@ -70,9 +70,9 @@ export default {
       "Sem cadastro, nome, e-mail ou login.",
       "Respostas abaixo do mínimo que você escolher, e itens pulados, nem saem do seu aparelho.",
       "O que é enviado fica guardado criptografado, com uma chave que depende do código. O código em si não é guardado.",
-      "O resultado mostra só os itens em comum, nunca as notas.",
+      "O resultado mostra a lista com as notas que cada um compartilhou. O que ficou abaixo do mínimo aparece em branco.",
       "Sessões ao vivo somem em até 24 horas, e qualquer um dos dois pode apagá-las antes. Códigos expiram em até 30 dias, e você pode apagar o seu antes com a chave de exclusão.",
-      "<strong>Atenção:</strong> quem compara com você pode marcar tudo no máximo para descobrir o que você marcou. Faça isso só com quem você confia.",
+      "<strong>Atenção:</strong> quem compara com você vê a sua nota em todos os itens que você compartilhou. Faça isso só com quem você confia.",
       "Sem anúncios, rastreadores ou análises de acesso.",
     ],
     privacyLink: "Política de privacidade completa",
@@ -82,7 +82,7 @@ export default {
 
   privacy: {
     warningTitle: "Antes de compartilhar seu código",
-    warningText: "Quem tiver o seu código pode descobrir o que você respondeu. Se a pessoa marcar tudo no máximo e comparar com o seu código, o resultado mostra todos os itens que você compartilhou. Comparando em níveis diferentes, dá até para deduzir suas notas. Mande o código só para quem você confia e deixe poucos usos (1 basta para uma comparação).",
+    warningText: "Quem comparar com o seu código vê a sua nota em todos os itens que você compartilhou. Mande o código só para quem você confia e deixe poucos usos (1 basta para uma comparação).",
   },
 
   live: {
@@ -91,9 +91,13 @@ export default {
     steps: [
       "Uma pessoa cria a sessão e manda o código ou o link para a outra.",
       "Cada um responde no seu aparelho, em segredo.",
-      "Quando os dois terminarem, aparecem só os itens que combinaram.",
+      "Quando os dois terminarem, aparece a lista com as notas de cada um, a partir do mínimo de compartilhamento da sessão.",
     ],
     create: "Criar sessão",
+    choice: (n) => (n === 1 ? "Todas as notas, inclusive 1" : `Só notas ${n}${n < 6 ? " ou mais" : ""}`),
+    levelLegend: "O que será compartilhado nesta sessão",
+    levelHint: "Vale para os dois: quem entrar vê este nível antes de responder. Notas abaixo dele não aparecem no resultado.",
+    level: (n, label) => (n === 1 ? "Nesta sessão, as duas pessoas compartilham todas as notas, inclusive 1." : `Nesta sessão, as duas pessoas só compartilham notas ${n}${n < 6 ? " ou mais" : ""} (${label}). As mais baixas ficam em branco no resultado.`),
     joinLabel: "Ou entre com o código que recebeu",
     join: "Entrar",
     codeHint: "Mande este código ou o link para a outra pessoa. Só duas pessoas podem entrar.",
@@ -133,7 +137,7 @@ export default {
     legend: "Escala e como responder",
     legendRoles: "Alguns itens têm dois lados, como <em>Dominar</em> e <em>Ser dominado(a)</em>. Avalie cada lado.",
     legendSkip: "Toque de novo numa nota para apagá-la. Use <strong>Pular</strong> para não responder: o item não será compartilhado.",
-    legendNotApplicable: "Use <strong>Não se aplica</strong> quando o item não faz sentido para você, por exemplo por causa do seu corpo. Isso sempre é compartilhado, para a outra pessoa entender, e conta como 1 na comparação.",
+    legendNotApplicable: "Use <strong>Não se aplica</strong> quando o item não faz sentido para você, por exemplo por causa do seu corpo. Isso sempre é compartilhado, para a outra pessoa entender, e aparece no resultado no lugar da nota.",
     legendTips: "Alguns itens têm uma imagem de exemplo em <strong>Ver imagem</strong>. Ela vem do Wikimedia Commons e só é carregada quando você toca no botão.",
     showImage: "Ver imagem",
     hideImage: "Ocultar imagem",
@@ -166,12 +170,12 @@ export default {
 
   share: {
     previewTitle: (n) => (n === 1 ? "Ver o item que pode aparecer" : `Ver os ${n} itens que podem aparecer`),
-    previewHint: "Isto é o que será enviado. A outra pessoa só vê os itens que ela também compartilhou e que chegam ao nível da comparação, nunca as notas.",
+    previewHint: "Isto é o que será enviado. A outra pessoa vê estas notas no resultado.",
     previewEmpty: "Nada atinge esse mínimo.",
     legend: "O que pode ser compartilhado",
     choice: (n) => (n === 1 ? "Compartilhar tudo o que avaliei, inclusive 1" : `Só compartilhar o que avaliei ${n}${n < 6 ? " ou mais" : ""}`),
     count: (shared, rated) =>
-      `Com esse mínimo, ${shared} de ${rated} respostas avaliadas podem aparecer numa comparação. As outras, e as puladas, nem saem do seu aparelho.`,
+      `Com esse mínimo, ${shared} de ${rated} respostas avaliadas aparecem com a nota no resultado. As outras, e as puladas, nem saem do seu aparelho.`,
   },
 
   submit: {
@@ -215,35 +219,22 @@ export default {
     linkHint: "O código da outra pessoa veio do link. Ainda não tem o seu? <a href=\"#/teste\">Faça o teste</a> primeiro: o código dela fica guardado nesta aba.",
     mine: "Seu código",
     partner: "Código da outra pessoa",
-    level: "Mostrar itens que os dois avaliaram pelo menos",
-    levelOption: (n, label) => `${n}: ${label}${n < 6 ? " ou mais" : ""}`,
-    levelHint: "O mínimo de compartilhamento de cada pessoa sempre vale, mesmo se o nível escolhido for menor.",
     usesHint: "Cada comparação usa 1 uso de cada código.",
     button: "Comparar",
     badFormat: "Cada código tem 8 caracteres: letras e números, sem 0, O, 1, I ou L.",
   },
 
   results: {
-    title: (n) => (n === 0 ? "Nenhuma combinação" : n === 1 ? "1 combinação" : `${n} combinações`),
-    meta: (n, label) => `Itens que os dois avaliaram ${n} (${label}) ou mais, respeitando o mínimo de compartilhamento de cada um.`,
-    level: "Nível",
-    empty: "Nada combinou nesse nível. Tentem um nível mais baixo.",
-    allHighTitle: "Atenção: a outra pessoa deu nota alta a quase tudo",
-    allHighText: "Ela marcou 5 ou 6 em quase todos os itens da lista. Pode ser sincero, mas também é o jeito de descobrir tudo o que você marcou: quem marca tudo no máximo vê todos os itens que você compartilhou. Se isso não parece com essa pessoa, desconfie.",
-    naTitle: "Não se aplica",
-    naText: "Um de vocês marcou que o item não se aplica (por exemplo, por causa do corpo), e o outro tinha marcado no nível escolhido ou acima.",
-    naMe: "Não se aplica a você",
-    naPartner: "Não se aplica à outra pessoa",
-    maybeTitle: "Talvez",
-    maybeText: "Um de vocês marcou no nível escolhido ou acima; o outro marcou mais baixo, mas ainda quis compartilhar. Bom assunto para conversar.",
-    direction: (you, partner) => `Você: ${you} · Parceiro(a): ${partner}`,
+    title: "Resultado",
+    meta: (mine, mineLabel, partner, partnerLabel) =>
+      `Notas de 1 a 6 em cada item. Você compartilhou a partir de ${mine} (${mineLabel}); a outra pessoa, a partir de ${partner} (${partnerLabel}). Um traço é uma nota abaixo desse mínimo, ou item pulado.`,
+    notShared: "não compartilhado",
+    starsLabel: (n) => `${n} de 6`,
     notSaved: "Os resultados não ficam salvos. Ao sair desta página, eles somem.",
     copy: "Copiar lista",
-    again: "Comparar com outro nível",
     backToLive: "Voltar à sessão",
     makeCode: "Gerar um código com minhas respostas",
-    textHeader: (n, level) => `KinkList: ${n} ${plural(n, "combinação", "combinações")} (nível ${level} ou mais)`,
-    textMaybe: "Talvez",
+    textHeader: "KinkList: notas de cada um (1 a 6)",
   },
 
   delete: {
@@ -289,7 +280,6 @@ export default {
     rate_limited: "Muitas tentativas. Espere um minuto e tente de novo.",
     invalid_settings: "Configurações inválidas.",
     nothing_shared: "Nenhuma resposta atinge o mínimo escolhido. Responda mais itens ou escolha um mínimo menor.",
-    invalid_level: "Nível inválido.",
     invalid_code: "Código inválido, expirado ou sem usos restantes.",
     same_code: "Os dois códigos são iguais. Use o seu código e o da outra pessoa.",
     invalid_delete: "Código ou chave de exclusão inválidos, ou o código já expirou.",

@@ -5,28 +5,18 @@
 //   role item:   { "<id>": [give, receive] }  — 0 means "not shared"
 //   NOT_APPLICABLE (-1) means "doesn't apply to me" (e.g. anatomy).
 //
-// Results hold item ids only. The browser turns them into labels in the
-// visitor's language, so the server never needs any display text.
+// Results hold item ids and ratings only. The browser turns them into labels
+// in the visitor's language.
 
 export const SCALE_MAX = 6;
-// Sharing from 1 is allowed: it is each person's choice. A shared 1 ("would
-// never do it") never shows up as a match or a maybe, though.
+// Each person chooses the lowest rating they share (1 shares everything).
 export const MIN_SHARE_RANGE = [1, SCALE_MAX];
-export const THRESHOLD_RANGE = [2, SCALE_MAX];
-// Values offered for the sharing minimum and for the comparison level.
 export const SHARE_LEVELS = [1, 2, 3, 4, 5, 6];
-export const LEVELS = [2, 3, 4, 5, 6];
-// Lowest rating that can count towards a match or a maybe.
-const LOWEST_POSITIVE = 2;
-// Defaults: share from 3 (curious) and show matches from 4 (I like it), so
-// "I like it" + "curious" lands in "maybe" instead of being lost or mixed in.
 export const DEFAULT_MIN_SHARE = 3;
-export const DEFAULT_LEVEL = 4;
 export const SIDES = ["give", "receive"];
 
 // "Doesn't apply to me". Always shared, whatever the minimum, so the other
-// person can see it; everywhere a value is needed it counts like a 1 (never a
-// match or a maybe, never "high").
+// person can see why there is no rating.
 export const NOT_APPLICABLE = -1;
 
 const isRating = (v) => Number.isInteger(v) && v >= 1 && v <= SCALE_MAX;
@@ -65,84 +55,18 @@ export function sanitizeRatings(input, list, minShare) {
 
 // mine / partner: { ratings, minShare } in the stored shape.
 //
-// A pair of ratings (mine, partner's) is:
-//   - a match when both are at or above the level and their owner's minimum;
-//   - a "maybe" when both were shared (at or above their owner's minimum),
-//     both are at least 2 and only one of them reaches the level;
-//   - "doesn't apply" when one person marked it so and the other's rating
-//     reaches the level (it would have matched). `by` says who marked it,
-//     from the "mine" side's point of view: "me" or "partner".
-// For role items each direction is checked on its own: "give" means the
-// person on the "mine" side does it and the partner receives; "receive" is
-// the reverse. Only ids in the current list and in both answer sets count.
-export function computeMatches(list, mine, partner, threshold) {
-  const floorMine = Math.max(mine.minShare, threshold);
-  const floorPartner = Math.max(partner.minShare, threshold);
-  const at = (v, floor) => isRating(v) && v >= floor;
-
-  const classify = (a, b) => {
-    if (a === NOT_APPLICABLE) return b !== NOT_APPLICABLE && at(b, floorPartner) ? "naMe" : null;
-    if (b === NOT_APPLICABLE) return at(a, floorMine) ? "naPartner" : null;
-    if (!at(a, mine.minShare) || !at(b, partner.minShare)) return null;
-    if (a < LOWEST_POSITIVE || b < LOWEST_POSITIVE) return null;
-    const upA = at(a, floorMine);
-    const upB = at(b, floorPartner);
-    if (upA && upB) return "match";
-    return upA || upB ? "maybe" : null;
+// The comparison is both people's shared ratings, side by side: each person's
+// own minimum decides what of theirs is shown, and nothing else is hidden.
+// Ratings are checked again against the current list (an item removed or
+// changed since they were stored is left out). The browser lays them out by
+// category, in its language, so the server never needs any display text.
+// minShare is returned too, so an empty spot can be read as "not shared"
+// rather than "not rated".
+export function compareRatings(list, mine, partner) {
+  return {
+    mine: { minShare: mine.minShare, ratings: sanitizeRatings(mine.ratings, list, mine.minShare) },
+    partner: { minShare: partner.minShare, ratings: sanitizeRatings(partner.ratings, list, partner.minShare) },
   };
-
-  const matches = [];
-  const maybe = [];
-  const notApplicable = [];
-  const by = { naMe: "me", naPartner: "partner" };
-
-  for (const item of list.items) {
-    if (!Object.hasOwn(mine.ratings, item.id) || !Object.hasOwn(partner.ratings, item.id)) continue;
-    const a = mine.ratings[item.id];
-    const b = partner.ratings[item.id];
-
-    if (!item.hasRoles) {
-      if (Array.isArray(a) || Array.isArray(b)) continue;
-      const kind = classify(a, b);
-      if (kind === "match") matches.push({ id: item.id });
-      else if (kind === "maybe") maybe.push({ id: item.id });
-      else if (kind) notApplicable.push({ id: item.id, by: by[kind] });
-      continue;
-    }
-
-    if (!Array.isArray(a) || !Array.isArray(b)) continue;
-    const found = { match: [], maybe: [], naMe: [], naPartner: [] };
-    const give = classify(a[0], b[1]);
-    const receive = classify(a[1], b[0]);
-    if (give) found[give].push("give");
-    if (receive) found[receive].push("receive");
-    if (found.match.length) matches.push({ id: item.id, directions: found.match });
-    if (found.maybe.length) maybe.push({ id: item.id, directions: found.maybe });
-    for (const kind of ["naMe", "naPartner"]) {
-      if (found[kind].length) notApplicable.push({ id: item.id, directions: found[kind], by: by[kind] });
-    }
-  }
-
-  return { matches, maybe, notApplicable };
-}
-
-// "Rated nearly everything high" check, shown to the other person as a
-// warning: rating everything at the top is how someone would find out what
-// you marked. Counts answer slots (a role item has two) over the whole list,
-// so skipping or not sharing items keeps the share low.
-export const HIGH_RATING = 5;
-export const HIGH_SHARE = 0.75;
-
-export function ratedNearlyEverythingHigh(list, ratings) {
-  let slots = 0;
-  let high = 0;
-  for (const item of list.items) {
-    const value = ratings?.[item.id];
-    const values = item.hasRoles ? (Array.isArray(value) ? value : [0, 0]) : [Array.isArray(value) ? 0 : value];
-    slots += values.length;
-    high += values.filter((v) => isRating(v) && v >= HIGH_RATING).length;
-  }
-  return slots > 0 && high / slots >= HIGH_SHARE;
 }
 
 const ID_PATTERN = /^[a-z0-9_]{1,40}$/;

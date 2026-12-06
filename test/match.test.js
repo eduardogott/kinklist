@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import realList from "../public/data/kinks.json";
-import { NOT_APPLICABLE as NA, commonsImage, computeMatches, ratedNearlyEverythingHigh, sanitizeRatings, validateList } from "../public/shared/match.js";
+import { NOT_APPLICABLE as NA, commonsImage, compareRatings, sanitizeRatings, validateList } from "../public/shared/match.js";
 
 const list = {
   version: 1,
@@ -42,106 +42,27 @@ describe("sanitizeRatings", () => {
   });
 });
 
-describe("computeMatches", () => {
-  test("single items need both people at or above their own minimum and the level", () => {
-    const mine = person(2, { a: 3, c: 2 });
-    const partner = person(3, { a: 3, c: 6 });
-    expect(computeMatches(list, mine, partner, 2)).toEqual({ matches: [{ id: "a" }, { id: "c" }], maybe: [], notApplicable: [] });
-    // At level 3, "c" drops to "maybe": I rated it 2, the partner 6.
-    expect(computeMatches(list, mine, partner, 3)).toEqual({ matches: [{ id: "a" }], maybe: [{ id: "c" }], notApplicable: [] });
-    // At level 4 nobody reaches it on "a", so it is neither; "c" is still a maybe.
-    expect(computeMatches(list, mine, partner, 4)).toEqual({ matches: [], maybe: [{ id: "c" }], notApplicable: [] });
+describe("compareRatings", () => {
+  test("returns each person's shared ratings, whatever the other rated", () => {
+    const mine = person(2, { a: 3, b: [6, 0], c: 2 });
+    const partner = person(4, { a: 5, b: [0, 4], d: [6, NA] });
+    expect(compareRatings(list, mine, partner)).toEqual({
+      mine: { minShare: 2, ratings: { a: 3, b: [6, 0], c: 2 } },
+      partner: { minShare: 4, ratings: { a: 5, b: [0, 4], d: [6, NA] } },
+    });
   });
 
-  test("a person's minimum applies even when the level is lower", () => {
+  test("each person's minimum applies to their own ratings", () => {
     // Stored data should never hold a rating below minShare, but the check must not rely on that.
-    const result = computeMatches(list, person(5, { a: 4 }), person(2, { a: 6 }), 2);
-    expect(result).toEqual({ matches: [], maybe: [], notApplicable: [] });
+    const result = compareRatings(list, person(5, { a: 4, c: 5 }), person(1, { a: 1, c: NA }));
+    expect(result.mine.ratings).toEqual({ c: 5 });
+    expect(result.partner.ratings).toEqual({ a: 1, c: NA });
   });
 
-  test("role items match crosswise and report the direction", () => {
-    const youGive = computeMatches(list, person(3, { b: [5, 0] }), person(3, { b: [0, 4] }), 3);
-    expect(youGive.matches).toEqual([{ id: "b", directions: ["give"] }]);
-
-    const both = computeMatches(list, person(3, { b: [4, 4] }), person(3, { b: [4, 4] }), 3);
-    expect(both.matches).toEqual([{ id: "b", directions: ["give", "receive"] }]);
-  });
-
-  test("one direction can match while the other is a maybe", () => {
-    const result = computeMatches(list, person(2, { d: [5, 2] }), person(2, { d: [5, 5] }), 4);
-    expect(result).toEqual({
-      matches: [{ id: "d", directions: ["give"] }],
-      maybe: [{ id: "d", directions: ["receive"] }],
-      notApplicable: [],
-    });
-  });
-
-  test("role items never match on the same side", () => {
-    expect(computeMatches(list, person(2, { b: [6, 0] }), person(2, { b: [6, 0] }), 2))
-      .toEqual({ matches: [], maybe: [], notApplicable: [] });
-  });
-
-  test("only items in both answer sets and the current list are compared", () => {
-    const result = computeMatches(list, person(2, { a: 6, removed: 6 }), person(2, { c: 6, removed: 6 }), 2);
-    expect(result).toEqual({ matches: [], maybe: [], notApplicable: [] });
-  });
-
-  test("shape mismatches (e.g. an item that gained roles) are skipped", () => {
-    expect(computeMatches(list, person(2, { b: 6 }), person(2, { b: [6, 6] }), 2)).toEqual({ matches: [], maybe: [], notApplicable: [] });
-    expect(computeMatches(list, person(2, { a: [6, 6] }), person(2, { a: 6 }), 2)).toEqual({ matches: [], maybe: [], notApplicable: [] });
-  });
-
-  test("shared 1s never count as a match or a maybe", () => {
-    const one = person(1, { a: 1, b: [1, 6], d: [1, 1] });
-    const keen = person(1, { a: 6, b: [6, 6], d: [6, 6] });
-    expect(computeMatches(list, one, keen, 2)).toEqual({ matches: [{ id: "b", directions: ["receive"] }], maybe: [], notApplicable: [] });
-    expect(computeMatches(list, one, one, 2)).toEqual({ matches: [], maybe: [], notApplicable: [] });
-  });
-
-  test("\"doesn't apply\" shows when the other rating reaches the level, with who marked it", () => {
-    const me = person(3, { a: NA, c: 5, d: [NA, 5] });
-    const them = person(3, { a: 6, c: NA, d: [5, 4] });
-    expect(computeMatches(list, me, them, 4)).toEqual({
-      matches: [{ id: "d", directions: ["receive"] }],
-      maybe: [],
-      notApplicable: [
-        { id: "a", by: "me" },
-        { id: "c", by: "partner" },
-        { id: "d", directions: ["give"], by: "me" },
-      ],
-    });
-  });
-
-  test("\"doesn't apply\" counts like a 1: no match, no maybe, nothing when the other is low", () => {
-    // The other rating is below the level: nothing to explain.
-    expect(computeMatches(list, person(2, { a: NA }), person(2, { a: 3 }), 4)).toEqual({ matches: [], maybe: [], notApplicable: [] });
-    // Both said it doesn't apply.
-    expect(computeMatches(list, person(2, { a: NA }), person(2, { a: NA }), 2)).toEqual({ matches: [], maybe: [], notApplicable: [] });
-    // Not "high" either.
-    expect(ratedNearlyEverythingHigh(list, { a: NA, b: [NA, NA], c: NA, d: [NA, NA] })).toBe(false);
-  });
-
-  test("results are in list order and carry no ratings or labels", () => {
-    const result = computeMatches(list, person(2, { c: 6, a: 6 }), person(2, { a: 6, c: 6 }), 2);
-    expect(result.matches).toEqual([{ id: "a" }, { id: "c" }]);
-  });
-});
-
-describe("ratedNearlyEverythingHigh", () => {
-  // list has 6 slots: a, b(2), c, d(2)
-  test("flags 5s and 6s on at least 75% of all slots", () => {
-    expect(ratedNearlyEverythingHigh(list, { a: 6, b: [6, 6], c: 6, d: [6, 6] })).toBe(true);
-    expect(ratedNearlyEverythingHigh(list, { a: 5, b: [6, 5], c: 6, d: [6, 1] })).toBe(true); // 5 of 6
-    expect(ratedNearlyEverythingHigh(list, { a: 5, b: [6, 5], c: 2, d: [6, 1] })).toBe(false); // 4 of 6
-  });
-
-  test("unanswered and unshared items count against it", () => {
-    expect(ratedNearlyEverythingHigh(list, { a: 6, b: [6, 6] })).toBe(false);
-    expect(ratedNearlyEverythingHigh(list, {})).toBe(false);
-  });
-
-  test("ignores malformed values", () => {
-    expect(ratedNearlyEverythingHigh(list, { a: [6, 6], b: 6, c: 9, d: [6, 6] })).toBe(false);
+  test("drops items no longer in the list and shape mismatches (e.g. an item that gained roles)", () => {
+    const result = compareRatings(list, person(2, { removed: 6, b: 6, a: [6, 6] }), person(2, { b: [6, 6], a: 6 }));
+    expect(result.mine.ratings).toEqual({});
+    expect(result.partner.ratings).toEqual({ a: 6, b: [6, 6] });
   });
 });
 

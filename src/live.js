@@ -3,7 +3,7 @@
 //
 // One Durable Object per session, named HMAC(secret, "live" | code), so the
 // object's name doesn't reveal the code. It holds:
-//   meta        { expiresAt }                       (ms)
+//   meta        { expiresAt, minShare }             expiresAt in ms; minShare set by the creator
 //   seats       [{ id, answered, total, done }]     id = HMAC(secret, "seat" | code | token)
 //   answers:<n> encrypted { r, m } for seat n, only after that person finishes
 // Everything is deleted when someone ends the session, or LIVE_TTL after it
@@ -11,23 +11,21 @@
 //
 // Browser -> object messages (JSON over the WebSocket):
 //   { type: "progress", answered, total }
-//   { type: "finish", ratings, minShare }   ratings below minShare are dropped
+//   { type: "finish", ratings }             ratings below the session's minShare are dropped
 //   { type: "unfinish" }                    only until both have finished
-//   { type: "results", threshold }          only once both have finished
+//   { type: "results" }                     only once both have finished
 //   { type: "end" }                         deletes the session for both
 // Object -> browser:
-//   { type: "state", seat, expiresAt, me, partner }   partner is null until someone joins
-//   { type: "results", threshold, matches, maybe, partnerRatedAllHigh }
+//   { type: "state", seat, expiresAt, minShare, me, partner }   partner is null until someone joins
+//   { type: "results", mine, partner }                each { minShare, ratings }
 //   { type: "error", error }                          error is one of LIVE_ERRORS
 //   { type: "ended" }
 import { DurableObject } from "cloudflare:workers";
 import list from "../public/data/kinks.json";
 import {
   MIN_SHARE_RANGE,
-  THRESHOLD_RANGE,
-  computeMatches,
+  compareRatings,
   intInRange,
-  ratedNearlyEverythingHigh,
   sanitizeRatings,
 } from "../public/shared/match.js";
 import { openAnswers, sealAnswers } from "./crypto.js";
@@ -43,7 +41,6 @@ export const LIVE_ERRORS = {
   format: "bad_format",
   settings: "invalid_settings",
   nothingShared: "nothing_shared",
-  level: "invalid_level",
   locked: "locked",
   notReady: "not_ready",
 };
@@ -77,10 +74,10 @@ export class LiveSession extends DurableObject {
   }
 
   // RPC from the Worker. created is false if this code is already taken.
-  async init() {
+  async init(minShare) {
     if (await this.ctx.storage.get("meta")) return { created: false };
     const expiresAt = Date.now() + LIVE_TTL_MS;
-    await this.ctx.storage.put({ meta: { expiresAt }, seats: [] });
+    await this.ctx.storage.put({ meta: { expiresAt, minShare }, seats: [] });
     await this.ctx.storage.setAlarm(expiresAt);
     return { created: true, expiresAt: Math.floor(expiresAt / 1000) };
   }
@@ -156,7 +153,9 @@ export class LiveSession extends DurableObject {
 
       case "finish": {
         if (bothDone) return fail(LIVE_ERRORS.locked);
-        const minShare = intInRange(msg.minShare, MIN_SHARE_RANGE);
+        // Sessions created before the minimum was set at creation fall back to
+        // the one sent with the answers.
+        const minShare = intInRange(meta.minShare ?? msg.minShare, MIN_SHARE_RANGE);
         if (minShare === null) return fail(LIVE_ERRORS.settings);
         const ratings = sanitizeRatings(msg.ratings, list, minShare);
         if (Object.keys(ratings).length === 0) return fail(LIVE_ERRORS.nothingShared);
@@ -177,8 +176,6 @@ export class LiveSession extends DurableObject {
 
       case "results": {
         if (!bothDone) return fail(LIVE_ERRORS.notReady);
-        const threshold = intInRange(msg.threshold, THRESHOLD_RANGE);
-        if (threshold === null) return fail(LIVE_ERRORS.level);
         const other = 1 - seat;
         const stored = await this.ctx.storage.get([`answers:${seat}`, `answers:${other}`]);
         const secret = this.env.CODE_SECRET;
@@ -193,12 +190,7 @@ export class LiveSession extends DurableObject {
           console.error(err);
           return fail(LIVE_ERRORS.invalid);
         }
-        return send(ws, {
-          type: "results",
-          threshold,
-          ...computeMatches(list, mine, partner, threshold),
-          partnerRatedAllHigh: ratedNearlyEverythingHigh(list, partner.ratings),
-        });
+        return send(ws, { type: "results", ...compareRatings(list, mine, partner) });
       }
 
       case "end":
@@ -256,6 +248,7 @@ export class LiveSession extends DurableObject {
         type: "state",
         seat,
         expiresAt,
+        minShare: meta.minShare ?? null,
         me: { answered: self.answered, total: self.total, done: self.done },
         partner: other
           ? {

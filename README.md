@@ -1,14 +1,16 @@
 # KinkList
 
 An anonymous kink compatibility matcher for two adults. Each person rates a list on a 1–6 scale
-(or skips items), and the result shows only the items both rated at or above the chosen level,
-plus a "maybe" section. The UI is in Portuguese (default) and English.
+(or skips items), and the result lists every item, by category, with each person's rating. Each
+person only shares ratings at or above a sharing minimum; lower ones show up blank. The UI is in
+Portuguese (default) and English.
 
 Two ways to use it:
 
-- **Live session:** one person creates a session and sends the code or link. Both answer at the
-  same time on their own devices, see each other's progress, and both see the result when both
-  have finished. Either can change the level freely or end the session (which deletes it).
+- **Live session:** one person creates a session, choosing the sharing minimum for both, and sends
+  the code or link. Whoever joins sees that minimum before answering. Both answer at the same time
+  on their own devices, see each other's progress, and both see the result when both have
+  finished. Either can end the session (which deletes it).
 - **Share code:** answer at your own pace, get a code, and compare it with someone else's code
   later. Each comparison uses one of the code's uses.
 
@@ -24,7 +26,7 @@ public/                 static site (served as-is)
   data/kinks.en.json    English text for the list
   shared/               code used by both the browser and the Worker
     codes.js            code / key / token generation and normalization
-    match.js            validation and matching rules
+    match.js            validation, sharing and comparison rules
   privacidade.html      privacy policy (pt-BR); privacy.html is the English version
   _headers              CSP and other security headers for static files
 src/
@@ -121,7 +123,7 @@ After any change, run `npm test` (it validates both files), then push to `main` 
 | `id` | yes | Permanent identifier: lowercase letters, digits and `_`, up to 40 characters. Never shown to users. |
 | `category` | yes | The part of the test the item belongs to. Items with the same text are grouped together. |
 | `label` | yes | The text people see. |
-| `hasRoles` | yes | `false`: rated once ("Banho juntos"). `true`: rated twice, once per side ("Dominar" / "Ser dominado(a)"), and matched crosswise (your "give" with the partner's "receive"). |
+| `hasRoles` | yes | `false`: rated once ("Banho juntos"). `true`: rated twice, once per side ("Dominar" / "Ser dominado(a)"). The result shows both people's rating on each side. |
 | `roles` | no | Only with `hasRoles: true`. `{ "give": "...", "receive": "..." }`, written from the point of view of the person answering. Without it, "Fazer" / "Receber" is used. |
 | `description` | no | Explanation shown right below the name, in the test and in the results. Good for jargon and for safety notes. |
 | `image` | no | A Wikimedia Commons file name, e.g. `"Spider gag.jpg"` (without `File:`). The test shows a "Ver imagem" button; the picture is loaded from Wikimedia only when pressed, with a link to the file page for author and license. Same picture in every language. |
@@ -226,16 +228,11 @@ Portuguese stays the default; the choice is remembered on the device.
   **and** again on the server, so they are never sent or stored.
 - **"Não se aplica" / "Doesn't apply"** (stored as `-1`, `NOT_APPLICABLE` in
   `public/shared/match.js`) is for items that don't make sense for someone, e.g. because of their
-  body. It is always shared, whatever the minimum, so the other person can see it. When a value is
-  needed it counts like a 1: never a match or a maybe, never "high". Results list it in a "Doesn't
-  apply" section when the other person's rating reached the level, saying who marked it.
-- **The probing problem:** whoever compares with you can rate everything at 6 and see every item
-  you shared, and by comparing at several levels, deduce your ratings. This is inherent to any
-  matcher; the UI warns about it on the share-code screens and in the privacy section, the
-  default number of uses is 1, and the sharing minimum lets people limit what can be found out.
-  Before sending, people see exactly which items can show up (a preview on the send screens).
-  When the other person rated 5 or 6 on at least 75% of the whole list (`ratedNearlyEverythingHigh`
-  in `public/shared/match.js`), the result carries `partnerRatedAllHigh` and the UI warns.
+  body. It is always shared, whatever the minimum, and shows in the result in place of a rating.
+- **What the other person sees:** every rating you shared, item by item (`compareRatings` in
+  `public/shared/match.js`). The sharing minimum is the only filter, so the UI says so on the
+  share-code screens and in the privacy section, the default number of uses is 1, and before
+  sending people see exactly what will be shown (a preview on the send screens).
 - **Deletion key:** 10 characters, shown once when a code is created. Code + key delete the row
   immediately (`#/apagar`). The key alone does nothing.
 - **Links:** `https://<site>/#/comparar/XXXX-XXXX` and `https://<site>/#/ao-vivo/XXXX-XXXX`. The

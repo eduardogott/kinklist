@@ -8,10 +8,8 @@ import {
 } from "../public/shared/codes.js";
 import {
   MIN_SHARE_RANGE,
-  THRESHOLD_RANGE,
-  computeMatches,
+  compareRatings,
   intInRange,
-  ratedNearlyEverythingHigh,
   sanitizeRatings,
   validateList,
 } from "../public/shared/match.js";
@@ -39,7 +37,6 @@ export const ERRORS = {
   rateLimited: "rate_limited",
   settings: "invalid_settings",
   nothingShared: "nothing_shared",
-  level: "invalid_level",
   code: "invalid_code",
   sameCode: "same_code",
   deleteKey: "invalid_delete",
@@ -147,9 +144,6 @@ async function compare(request, env, ctx) {
   await checkRateLimit(env.LOOKUP_LIMITER, request);
   const body = await readJson(request);
 
-  const threshold = intInRange(body.threshold, THRESHOLD_RANGE);
-  if (threshold === null) throw new HttpError(400, ERRORS.level);
-
   const mine = normalizeCode(body.myCode);
   const partner = normalizeCode(body.partnerCode);
   if (!mine || !partner) throw new HttpError(404, ERRORS.code);
@@ -183,7 +177,7 @@ async function compare(request, env, ctx) {
     console.error(err);
     throw new HttpError(404, ERRORS.code);
   }
-  const result = computeMatches(list, answersMine, answersPartner, threshold);
+  const result = compareRatings(list, answersMine, answersPartner);
 
   // Codes that just ran out are deleted now rather than at the next cron run.
   ctx.waitUntil(
@@ -193,11 +187,7 @@ async function compare(request, env, ctx) {
       .catch((err) => console.error(err)),
   );
 
-  return json({
-    threshold,
-    ...result,
-    partnerRatedAllHigh: ratedNearlyEverythingHigh(list, answersPartner.ratings),
-  });
+  return json(result);
 }
 
 // Deleting needs the code and its deletion key; the key alone is not enough.
@@ -222,12 +212,15 @@ async function deleteCode(request, env) {
 
 async function createLive(request, env) {
   await checkRateLimit(env.SUBMIT_LIMITER, request);
-  await readJson(request);
+  const body = await readJson(request);
+  // The person who creates the session sets the sharing minimum for both.
+  const minShare = intInRange(body.minShare, MIN_SHARE_RANGE);
+  if (minShare === null) throw new HttpError(400, ERRORS.settings);
 
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = generateCode();
-    const { created, expiresAt } = await liveStub(env, await liveName(env.CODE_SECRET, code)).init();
-    if (created) return json({ code, expiresAt }, 201);
+    const { created, expiresAt } = await liveStub(env, await liveName(env.CODE_SECRET, code)).init(minShare);
+    if (created) return json({ code, expiresAt, minShare }, 201);
   }
   throw new Error("could not allocate a unique session code");
 }

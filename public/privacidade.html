@@ -28,7 +28,7 @@
 
     <h2>O que guardamos no servidor</h2>
     <p>Há duas formas de usar o site, e cada uma guarda o seguinte.</p>
-    <p><strong>Sessão ao vivo.</strong> Enquanto a sessão existe, guardamos quantos itens cada pessoa já respondeu (para mostrar o progresso à outra) e, quando cada uma termina, as notas que atingem o mínimo de compartilhamento escolhido, junto com esse mínimo. Também guardamos uma assinatura de um identificador aleatório criado pelo seu navegador, para reconhecer seu lugar na sessão se a conexão cair.</p>
+    <p><strong>Sessão ao vivo.</strong> Enquanto a sessão existe, guardamos quantos itens cada pessoa já respondeu (para mostrar o progresso à outra) e, quando cada uma termina, as notas que atingem o mínimo de compartilhamento da sessão, junto com esse mínimo. O mínimo é escolhido por quem cria a sessão, vale para as duas pessoas e aparece para quem entra antes de responder. Também guardamos uma assinatura de um identificador aleatório criado pelo seu navegador, para reconhecer seu lugar na sessão se a conexão cair.</p>
     <p><strong>Código para compartilhar.</strong> Quando você gera um código, guardamos:</p>
     <ul>
       <li>As notas que você deu e que atingem o mínimo de compartilhamento que você escolheu, junto com esse mínimo. Notas abaixo do mínimo e itens pulados não são enviados. Itens marcados como "Não se aplica" são sempre enviados, para a outra pessoa poder ver.</li>
@@ -46,9 +46,9 @@
     </ul>
 
     <h2>O que a outra pessoa vê</h2>
-    <p>Na comparação, o servidor abre as respostas por um instante, calcula o resultado e mostra os itens que os dois avaliaram no nível escolhido ou acima (respeitando o mínimo de cada um) e, numa seção "Talvez", os itens em que um chegou ao nível e o outro marcou mais baixo, mas ainda dentro do que quis compartilhar. As notas exatas nunca são mostradas. Itens que só uma pessoa compartilhou não aparecem.</p>
-    <p>Numa sessão ao vivo, as duas pessoas veem o resultado e podem trocar o nível livremente. No modo com código, cada comparação usa um uso de cada código.</p>
-    <p><strong>Atenção:</strong> a outra pessoa pode marcar tudo no máximo. Nesse caso, o resultado mostra a ela todos os itens que você compartilhou, e comparando em níveis diferentes ela consegue deduzir suas notas. Faça isso só com quem você confia, escolha um mínimo de compartilhamento que te deixe à vontade e, no modo com código, deixe poucos usos. Antes de enviar, você vê a lista exata do que pode aparecer. E se a outra pessoa deu nota 5 ou 6 a quase toda a lista, o resultado te avisa.</p>
+    <p>Na comparação, o servidor abre as respostas por um instante e devolve as notas que cada pessoa compartilhou. O resultado mostra a lista inteira, por categoria, com a nota de cada um em cada item. Notas abaixo do mínimo de compartilhamento, e itens pulados, aparecem em branco; "Não se aplica" aparece no lugar da nota.</p>
+    <p>Numa sessão ao vivo, as duas pessoas veem o resultado. No modo com código, cada comparação usa um uso de cada código.</p>
+    <p><strong>Atenção:</strong> quem compara com você vê a sua nota em todos os itens que você compartilhou. Faça isso só com quem você confia, escolha um mínimo de compartilhamento que te deixe à vontade e, no modo com código, deixe poucos usos. Antes de enviar, você vê a lista exata do que a outra pessoa vai ver.</p>
 
     <h2>Por quanto tempo</h2>
     <p>Sessões ao vivo são apagadas por inteiro 24 horas depois de criadas, ou antes, quando qualquer uma das duas pessoas encerra a sessão.</p>
